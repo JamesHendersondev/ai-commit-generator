@@ -74,7 +74,7 @@ Edit `.env` with your configuration:
 ```env
 AI_PROVIDER=google
 GOOGLE_API_KEY=your_api_key_here
-GOOGLE_MODEL=gemini-2.0-flash-exp
+GOOGLE_MODEL=gemini-flash-latest
 ```
 
 **Option B: Using Ollama (Local - Recommended)**
@@ -186,8 +186,8 @@ Edit `src/config/ai-provider.config.ts` to add or modify AI providers:
 ```typescript
 export const AI_PROVIDER_CONFIG = {
   google: {
-    defaultModel: 'gemini-2.0-flash-exp',
-    supportedModels: ['gemini-2.0-flash-exp', 'gemini-1.5-pro'],
+    defaultModel: 'gemini-flash-latest',
+    supportedModels: ['gemini-flash-latest', 'gemini-1.5-pro'],
   },
   ollama: {
     defaultModel: 'llama3.2',
