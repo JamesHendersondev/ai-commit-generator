@@ -14,9 +14,6 @@ importers:
       '@types/inquirer':
         specifier: ^9.0.9
         version: 9.0.9
-      '@types/node':
-        specifier: ^24.8.1
-        version: 24.8.1
       colors:
         specifier: ^1.4.0
         version: 1.4.0
@@ -35,6 +32,10 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+    devDependencies:
+      '@types/node':
+        specifier: ^24.8.1
+        version: 24.8.1
 
 packages:
 

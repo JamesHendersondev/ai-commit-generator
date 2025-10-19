@@ -23,12 +23,14 @@
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
     "@types/inquirer": "^9.0.9",
-    "@types/node": "^24.8.1",
     "colors": "^1.4.0",
     "dotenv": "^17.2.3",
     "inquirer": "^12.10.0",
     "ollama": "^0.6.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.8.1"
   }
 }
