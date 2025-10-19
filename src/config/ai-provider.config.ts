@@ -1,6 +1,6 @@
 export const AI_PROVIDER_CONFIG = {
   google: {
-    defaultModel: 'gemini-flash-latest',
+    defaultModel: 'gemini-2.0-flash',
     supportedModels: [
       'gemini-flash-latest',
       'gemini-2.5-pro',
@@ -10,7 +10,8 @@ export const AI_PROVIDER_CONFIG = {
       'gemini-2.5-flash-lite',
     ],
     responseFormat: 'application/json',
-    maxTokens: 8192,
+    maxTokens: 1000000,
+    maxOutputTokens: 2048,
   },
   ollama: {
     defaultModel: 'llama3.2',
