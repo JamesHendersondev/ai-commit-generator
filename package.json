@@ -1,8 +1,9 @@
 {
   "name": "ai-commit-generator",
   "version": "1.0.0",
-  "description": "AI-powered conventional commit message generator",
+  "description": "AI-powered conventional commit message generator with support for Google Gemini and Ollama",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "bin": {
     "ai-commit": "./dist/index.js"
   },
@@ -10,16 +11,30 @@
     "build": "tsc",
     "dev": "tsx src/index.ts",
     "start": "node dist/index.js",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "clean": "rm -rf dist",
+    "prebuild": "npm run clean",
+    "watch": "tsc --watch",
+    "link": "pnpm link --global"
   },
   "keywords": [
     "git",
     "commit",
     "ai",
-    "conventional-commits"
+    "conventional-commits",
+    "commitlint",
+    "gemini",
+    "ollama",
+    "cli",
+    "automation"
   ],
   "author": "",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "homepage": "",
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
     "@types/inquirer": "^9.0.9",
@@ -30,7 +45,8 @@
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"
   },
-  "devDependencies": {
-    "@types/node": "^24.8.1"
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
   }
 }
