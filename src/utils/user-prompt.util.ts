@@ -4,14 +4,13 @@ export class UserPromptUtil {
   static async confirmCommit(): Promise<boolean> {
     const { confirm } = await inquirer.prompt([
       {
-        type: 'list',
+        type: 'confirm',
         name: 'confirm',
         message: 'Do you want to commit these changes?',
-        choices: ['Yes', 'No'],
-        default: 'Yes',
+        default: true,
       },
     ]);
 
-    return confirm === 'Yes';
+    return confirm;
   }
 }

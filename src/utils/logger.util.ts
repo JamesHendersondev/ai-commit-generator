@@ -27,19 +27,18 @@ export class LoggerUtil {
 
   static printCommitPreview(title: string, description: string): void {
     this.newLine();
-    this.highlight('Generated Commit Message:');
-    this.newLine();
-    this.success(`Title: ${title}`);
+    this.highlight('═══════════ Commit Preview ═══════════');
     this.newLine();
 
+    this.success(title);
+
     if (description && description.trim() !== '') {
-      const lines = description.split('\n');
-      for (const line of lines) {
-        if (line.trim()) {
-          this.success(line);
-        }
-      }
       this.newLine();
+      this.success(description);
     }
+
+    this.newLine();
+    this.highlight('════════════════════════════════════════');
+    this.newLine();
   }
 }

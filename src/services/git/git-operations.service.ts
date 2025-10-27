@@ -30,7 +30,7 @@ export class GitOperationsService {
   }
 
   async getCurrentBranch(): Promise<string> {
-    return this.executeCommand('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
+    return this.executeCommand('git', ['symbolic-ref', '--short', 'HEAD']);
   }
 
   async getDiff(args: string[]): Promise<string> {
