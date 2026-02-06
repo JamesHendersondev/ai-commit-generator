@@ -1,0 +1,93 @@
+export type AIProvider = 'google' | 'ollama';
+
+export interface GoogleAIConfig {
+  apiKey: string;
+  model: string;
+}
+
+export interface OllamaAIConfig {
+  baseUrl: string;
+  model: string;
+}
+
+export interface AIProviderConfig {
+  provider: AIProvider;
+  google?: GoogleAIConfig;
+  ollama?: OllamaAIConfig;
+}
+
+export interface AppConfig {
+  llm: {
+    provider: AIProvider;
+    ollama: {
+      model: string;
+      baseUrl: string;
+      temperature: number;
+    };
+    google?: GoogleAIConfig;
+  };
+  commit: {
+    convention: 'conventional';
+  };
+}
+
+export interface CommitMessageResponse {
+  title: string;
+  description: string;
+}
+
+export interface CommitResult extends CommitMessageResponse {
+  fullMessage: string;
+}
+
+export interface AIGenerationOptions {
+  systemPrompt: string;
+  userPrompt: string;
+}
+
+export interface AIServiceInterface {
+  generateCommitMessage(
+    options: AIGenerationOptions
+  ): Promise<CommitMessageResponse>;
+}
+
+export interface GitStatus {
+  staged: string[];
+  unstaged: string[];
+  untracked: string[];
+}
+
+export type GitChangeType =
+  | 'new file'
+  | 'modified'
+  | 'deleted'
+  | 'renamed'
+  | 'copied'
+  | 'typechange';
+
+export interface GitFileChange {
+  type: GitChangeType;
+  fileName: string;
+}
+
+export interface GitDiffContent {
+  type: GitChangeType;
+  fileName: string;
+  diff: string;
+}
+
+export interface GitChangesContext {
+  fileTree: Record<string, GitChangeType>;
+  changesContent: Record<string, { type: GitChangeType; diff: string }>;
+  workingBranch: string;
+}
+
+export interface PromptContext {
+  system: string;
+  user: string;
+}
+
+export interface CLIArguments {
+  workingDirectory: string;
+  message: string | null;
+}

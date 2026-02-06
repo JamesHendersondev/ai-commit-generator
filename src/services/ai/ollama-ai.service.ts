@@ -1,5 +1,8 @@
-import { AIGenerationOptions, CommitMessageResponse } from '@/types/ai.types';
-import { OllamaAIConfig } from '@/types/config.types';
+import {
+  AIGenerationOptions,
+  CommitMessageResponse,
+  OllamaAIConfig,
+} from '@/types';
 import { Ollama } from 'ollama';
 import { BaseAIService } from './base-ai.service';
 
@@ -38,8 +41,7 @@ export class OllamaAIService extends BaseAIService {
       if (error instanceof Error) {
         throw new Error(
           `Ollama Error: ${error.message}\n` +
-            `Make sure Ollama is running and the model '${this.modelName}' is installed.\n` +
-            `Run: ollama pull ${this.modelName}`
+            `Make sure Ollama is running and model '${this.modelName}' is installed.`
         );
       }
       throw error;

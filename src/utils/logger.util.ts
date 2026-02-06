@@ -1,5 +1,7 @@
 import colors from 'colors';
 
+colors.enable();
+
 export class LoggerUtil {
   static info(message: string): void {
     console.log(colors.blue(message));
@@ -18,7 +20,7 @@ export class LoggerUtil {
   }
 
   static highlight(message: string): void {
-    console.log(colors.bold.cyan(message));
+    console.log(colors.cyan(colors.bold(message)));
   }
 
   static newLine(): void {
