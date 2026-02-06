@@ -44,12 +44,33 @@ export class ConfigManager {
 
     if (process.env.AI_PROVIDER === 'ollama') {
       mergedConfig.llm.provider = 'ollama';
+    } else if (process.env.AI_PROVIDER === 'google') {
+      mergedConfig.llm.provider = 'google';
     }
+
     if (process.env.OLLAMA_MODEL) {
       mergedConfig.llm.ollama.model = process.env.OLLAMA_MODEL;
     }
     if (process.env.OLLAMA_BASE_URL) {
       mergedConfig.llm.ollama.baseUrl = process.env.OLLAMA_BASE_URL;
+    }
+
+    const googleKeys: string[] = [];
+    if (process.env.GOOGLE_API_KEY) {
+      googleKeys.push(process.env.GOOGLE_API_KEY);
+    }
+
+    let i = 1;
+    while (process.env[`GOOGLE_API_KEY_${i}`]) {
+      googleKeys.push(process.env[`GOOGLE_API_KEY_${i}`]!);
+      i++;
+    }
+
+    if (googleKeys.length > 0) {
+      mergedConfig.llm.google = {
+        apiKeys: googleKeys,
+        model: process.env.GOOGLE_MODEL || 'gemini-2.0-flash',
+      };
     }
 
     return mergedConfig;
@@ -69,6 +90,12 @@ export class ConfigManager {
           ...base.llm.ollama,
           ...(override.llm?.ollama || {}),
         },
+        google: override.llm?.google
+          ? {
+              ...override.llm.google,
+              apiKeys: override.llm.google.apiKeys || [],
+            }
+          : base.llm.google,
       },
     };
   }

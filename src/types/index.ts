@@ -1,7 +1,7 @@
 export type AIProvider = 'google' | 'ollama';
 
 export interface GoogleAIConfig {
-  apiKey: string;
+  apiKeys: string[];
   model: string;
 }
 
@@ -111,4 +111,11 @@ export interface SemanticAnalysis {
   detectedScopes: string[];
   primaryType: string;
   isBreaking: boolean;
+}
+
+export interface BranchSummary {
+  title: string;
+  overview: string;
+  changes: string[];
+  breakingChanges: string[];
 }
