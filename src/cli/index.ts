@@ -1,10 +1,17 @@
-#!/usr/bin/env node
 import { Command } from 'commander';
 import { generateCommand } from './commands/generate';
 import { branchSummaryCommand } from './commands/branch-summary';
+import { changelogCommand } from './commands/changelog';
+import { releaseNotesCommand } from './commands/release-notes';
 import { HookInstaller } from '@/hooks/install-hook';
+import { CiManager } from '@/ci/ci-manager';
+import chalk from 'chalk';
 
 const program = new Command();
+
+if (CiManager.isCi()) {
+  console.log(chalk.dim(`[CI Detected: ${CiManager.getEnvInfo()}]`));
+}
 
 program
   .name('ai-commit')
@@ -26,6 +33,20 @@ program
   .option('-t, --target <branch>', 'Target branch to compare against', 'main')
   .action(async options => {
     await branchSummaryCommand(options.target);
+  });
+
+program
+  .command('changelog')
+  .description('Generate a CHANGELOG.md from git history')
+  .action(async () => {
+    await changelogCommand();
+  });
+
+program
+  .command('release-notes')
+  .description('Generate AI-powered release notes')
+  .action(async () => {
+    await releaseNotesCommand();
   });
 
 program
