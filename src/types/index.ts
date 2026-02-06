@@ -97,16 +97,6 @@ export interface ProjectOutline {
   exists: boolean;
 }
 
-export interface CommitMemoryEntry {
-  hash?: string;
-  date: string;
-  message: string;
-}
-
-export interface CommitMemory {
-  recentCommits: CommitMemoryEntry[];
-}
-
 export interface SemanticAnalysis {
   detectedScopes: string[];
   primaryType: string;
@@ -125,12 +115,6 @@ export interface Plugin {
   name: string;
   onPreAnalyze?(context: GitChangesContext): Promise<void>;
   onPostGenerate?(result: CommitResult): Promise<CommitResult>;
-}
-
-export interface CacheEntry {
-  hash: string;
-  timestamp: number;
-  result: CommitResult;
 }
 
 export interface CommitHistoryEntry {

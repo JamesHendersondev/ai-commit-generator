@@ -3,7 +3,6 @@ import {
   GitChangesContext,
   PromptContext,
   ProjectOutline,
-  CommitMemory,
   SemanticAnalysis,
 } from '@/types';
 
@@ -12,7 +11,6 @@ export class PromptBuilderService {
     context: GitChangesContext,
     userMessage: string | null,
     projectOutline: ProjectOutline,
-    memory: CommitMemory,
     analysis: SemanticAnalysis
   ): PromptContext {
     const systemPrompt = SYSTEM_PROMPT_TEMPLATE;
@@ -20,7 +18,6 @@ export class PromptBuilderService {
       context,
       userMessage,
       projectOutline,
-      memory,
       analysis
     );
 
@@ -34,7 +31,6 @@ export class PromptBuilderService {
     context: GitChangesContext,
     userMessage: string | null,
     projectOutline: ProjectOutline,
-    memory: CommitMemory,
     analysis: SemanticAnalysis
   ): string {
     const messagePart = userMessage
@@ -45,20 +41,12 @@ export class PromptBuilderService {
       ? `PROJECT CONTEXT:\n${projectOutline.content}\n\n`
       : '';
 
-    const memoryPart =
-      memory.recentCommits.length > 0
-        ? `RECENT COMMIT HISTORY (Maintain consistency):\n${memory.recentCommits
-            .slice(0, 5)
-            .map(c => `- ${c.message}`)
-            .join('\n')}\n\n`
-        : '';
-
     const analysisPart = `SEMANTIC ANALYSIS:
 - Detected Scopes: ${analysis.detectedScopes.join(', ') || 'None'}
 - Suggested Type: ${analysis.primaryType}
 \n`;
 
-    return `${messagePart}${projectPart}${memoryPart}${analysisPart}
+    return `${messagePart}${projectPart}${analysisPart}
 WORKING BRANCH: ${context.workingBranch}
 
 CHANGES:

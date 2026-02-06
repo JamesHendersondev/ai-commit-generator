@@ -6,7 +6,6 @@ import { GitOperationsService } from '@/services/git/git-operations.service';
 import { AIServiceFactory } from '@/services/ai/ai-factory.service';
 import { PromptBuilderService } from '@/services/prompt/prompt-builder.service';
 import { ProjectContextManager } from '@/context/project';
-import { MemoryManager } from '@/context/memory';
 import { SemanticAnalyzer } from '@/analysis/analyzer';
 import { RefinementUI } from '@/interactive/refinement-ui';
 import { CommitLinter } from '@/validation/commit-linter';
@@ -25,7 +24,6 @@ export async function generateCommand(options: {
   const gitDiffService = new GitDiffService(gitOps);
 
   const projectManager = new ProjectContextManager();
-  const memoryManager = new MemoryManager();
   const semanticAnalyzer = new SemanticAnalyzer();
   const promptBuilder = new PromptBuilderService();
   const refinementUI = new RefinementUI();
@@ -70,7 +68,6 @@ export async function generateCommand(options: {
   await pluginManager.runPreAnalyze(changesContext);
 
   const projectOutline = await projectManager.loadProjectOutline();
-  const memory = await memoryManager.loadMemory();
   const analysis = semanticAnalyzer.analyze(changesContext);
 
   if (analysis.isBreaking) {
@@ -91,7 +88,6 @@ export async function generateCommand(options: {
           changesContext,
           userInstruction || options.message || null,
           projectOutline,
-          memory,
           analysis
         );
 
@@ -123,7 +119,6 @@ export async function generateCommand(options: {
 
       if (action === 'commit') {
         await gitManager.commit(finalResult.fullMessage);
-        await memoryManager.addCommit(finalResult.fullMessage);
         console.log(chalk.green('✔ Changes committed successfully!'));
         break;
       } else if (action === 'cancel') {
