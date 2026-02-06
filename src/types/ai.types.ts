@@ -1,29 +1,15 @@
-export interface AppConfig {
-  llm: {
-    provider: 'ollama' | 'google';
-    ollama: {
-      model: string;
-      baseUrl: string;
-      temperature: number;
-    };
-    google?: {
-      apiKey?: string;
-      model?: string;
-    };
-  };
-  commit: {
-    convention: 'conventional';
-  };
-}
-
-export interface CommitResult {
+export interface CommitMessageResponse {
   title: string;
   description: string;
-  fullMessage: string;
 }
 
-export interface GitStatus {
-  staged: string[];
-  unstaged: string[];
-  untracked: string[];
+export interface AIGenerationOptions {
+  systemPrompt: string;
+  userPrompt: string;
+}
+
+export interface AIServiceInterface {
+  generateCommitMessage(
+    options: AIGenerationOptions
+  ): Promise<CommitMessageResponse>;
 }

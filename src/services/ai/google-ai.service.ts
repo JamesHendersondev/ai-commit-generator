@@ -25,17 +25,11 @@ export class GoogleAIService extends BaseAIService {
         systemInstruction: options.systemPrompt,
       });
 
-      const result = await model.generateContentStream(options.userPrompt);
+      const result = await model.generateContent(options.userPrompt);
+      const response = result.response;
+      const text = response.text();
 
-      let fullResponse = '';
-      for await (const chunk of result.stream) {
-        const chunkText = chunk.text();
-        if (chunkText) {
-          fullResponse += chunkText;
-        }
-      }
-
-      return this.parseJSONResponse(fullResponse);
+      return this.parseJSONResponse(text);
     } catch (error) {
       if (error instanceof Error) {
         throw new Error(`Google AI Error: ${error.message}`);
