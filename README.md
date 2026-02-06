@@ -8,7 +8,6 @@ An intelligent, privacy-focused commit message generator that leverages local LL
 - **Conventional Commits**: Strict adherence to the Conventional Commits specification.
 - **Semantic Analysis**: Automatic detection of scopes, change types, and breaking changes.
 - **Multi-LLM Support**: Seamlessly switch between Ollama and Google Gemini with automatic key rotation.
-- **Project Memory**: Learns your project's specific commit style over time.
 - **Ecosystem Tools**: Generate PR summaries, changelogs, and AI-powered release notes.
 
 ## 📦 Installation
@@ -30,7 +29,7 @@ pnpm link --global
 
 ## ⚙️ Configuration
 
-### 1. Environment Variables (.env)
+### Environment Variables (.env)
 
 Create a `.env` file in your project root:
 
@@ -52,18 +51,22 @@ GOOGLE_API_KEY_1=fallback_key_1
 
 ### Generate Commit Message
 
+Analyze your current changes and generate a professional commit message.
+
 ```bash
-# Analyze all changes
+# Analyze all changes (auto-stages them)
 ai-commit generate
 
-# Use only staged changes
+# Use only already staged changes
 ai-commit generate --staged
 
-# Provide additional context
+# Provide additional context to the AI
 ai-commit generate -m "fixing login race condition"
 ```
 
 ### PR/Branch Summary
+
+Generate a structured summary for a Pull Request by comparing your current branch with a target.
 
 ```bash
 ai-commit summary --target main
@@ -72,10 +75,10 @@ ai-commit summary --target main
 ### Changelog & Release Notes
 
 ```bash
-# Generate CHANGELOG.md
+# Generate a CHANGELOG.md based on commit history
 ai-commit changelog
 
-# Generate AI release notes
+# Generate AI-powered high-level release notes
 ai-commit release-notes
 ```
 
@@ -83,17 +86,16 @@ ai-commit release-notes
 
 ### Project Outline
 
-To give the AI a deeper understanding of your architecture, create a file at:
+To give the AI a deeper understanding of your specific project architecture, tech stack, or naming conventions, create a file at:
+
 `.local/projectOutlineGitCommit.md`
 
-### Commit Memory
-
-The tool stores a history of your accepted commits in `.local/commit-memory.json` to ensure style consistency.
+The content of this file will be injected into every prompt as project-specific context.
 
 ## 🛡 Privacy
 
 - **Ollama**: Your code never leaves your machine.
-- **Google AI**: Diffs are sent to Google APIs only if explicitly configured.
+- **Google AI**: Diffs are sent to Google APIs only if explicitly configured via API keys.
 
 ## 📄 License
 
