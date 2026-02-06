@@ -17,6 +17,7 @@ import { PluginManager } from '@/plugins/manager';
 export async function generateCommand(options: {
   staged: boolean;
   hookMode?: boolean;
+  message?: string | null;
 }) {
   const configManager = new ConfigManager();
   const config = configManager.getConfig();
@@ -98,7 +99,7 @@ export async function generateCommand(options: {
 
         const promptContext = promptBuilder.buildPromptContext(
           changesContext,
-          userInstruction,
+          userInstruction || options.message || null,
           projectOutline,
           memory,
           analysis
