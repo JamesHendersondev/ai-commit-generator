@@ -91,3 +91,24 @@ export interface CLIArguments {
   workingDirectory: string;
   message: string | null;
 }
+
+export interface ProjectOutline {
+  content: string;
+  exists: boolean;
+}
+
+export interface CommitMemoryEntry {
+  hash?: string;
+  date: string;
+  message: string;
+}
+
+export interface CommitMemory {
+  recentCommits: CommitMemoryEntry[];
+}
+
+export interface SemanticAnalysis {
+  detectedScopes: string[];
+  primaryType: string;
+  isBreaking: boolean;
+}

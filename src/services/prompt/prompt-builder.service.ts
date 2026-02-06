@@ -1,17 +1,27 @@
 import { SYSTEM_PROMPT_TEMPLATE } from '@/prompts/system-prompt.template';
-import { GitChangesContext, PromptContext } from '@/types';
+import {
+  GitChangesContext,
+  PromptContext,
+  ProjectOutline,
+  CommitMemory,
+  SemanticAnalysis,
+} from '@/types';
 
 export class PromptBuilderService {
   buildPromptContext(
     context: GitChangesContext,
     userMessage: string | null,
-    projectContext: string | null
+    projectOutline: ProjectOutline,
+    memory: CommitMemory,
+    analysis: SemanticAnalysis
   ): PromptContext {
     const systemPrompt = SYSTEM_PROMPT_TEMPLATE;
     const userPrompt = this.buildUserPrompt(
       context,
       userMessage,
-      projectContext
+      projectOutline,
+      memory,
+      analysis
     );
 
     return {
@@ -23,31 +33,37 @@ export class PromptBuilderService {
   private buildUserPrompt(
     context: GitChangesContext,
     userMessage: string | null,
-    projectContext: string | null
+    projectOutline: ProjectOutline,
+    memory: CommitMemory,
+    analysis: SemanticAnalysis
   ): string {
     const messagePart = userMessage
-      ? `User Context: "${userMessage}"\nUse this as reference only. Analyze the full changes below to generate the commit message.\n\n`
+      ? `USER INSTRUCTION: "${userMessage}"\n(Prioritize this instruction over auto-analysis)\n\n`
       : '';
 
-    const projectContextPart = projectContext
-      ? `PROJECT_SPECIFIC_CONTEXT_START
-The following is project-specific context, history, or rules found in .local/projectCommit.md. Use this to guide the commit message generation:
-${projectContext}
-PROJECT_SPECIFIC_CONTEXT_END\n\n`
+    const projectPart = projectOutline.exists
+      ? `PROJECT CONTEXT:\n${projectOutline.content}\n\n`
       : '';
 
-    return `${messagePart}${projectContextPart}WORKING_BRANCH_START
-${context.workingBranch}
-WORKING_BRANCH_END
+    const memoryPart =
+      memory.recentCommits.length > 0
+        ? `RECENT COMMIT HISTORY (Maintain consistency):\n${memory.recentCommits
+            .slice(0, 5)
+            .map(c => `- ${c.message}`)
+            .join('\n')}\n\n`
+        : '';
 
-FILES_TREE_START
-${JSON.stringify(context.fileTree, null, 2)}
-FILES_TREE_END
+    const analysisPart = `SEMANTIC ANALYSIS:
+- Detected Scopes: ${analysis.detectedScopes.join(', ') || 'None'}
+- Suggested Type: ${analysis.primaryType}
+\n`;
 
-CODE_CHANGES_START
+    return `${messagePart}${projectPart}${memoryPart}${analysisPart}
+WORKING BRANCH: ${context.workingBranch}
+
+CHANGES:
 ${JSON.stringify(context.changesContent, null, 2)}
-CODE_CHANGES_END
 
-Generate a conventional commit message based on the above context.`;
+Generate a conventional commit message.`;
   }
 }
