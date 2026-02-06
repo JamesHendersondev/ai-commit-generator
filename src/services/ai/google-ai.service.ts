@@ -20,10 +20,10 @@ export class GoogleAIService extends BaseAIService {
   async generateCommitMessage(
     options: AIGenerationOptions
   ): Promise<CommitMessageResponse> {
-    const maxRetries = 3;
+    const maxAttempts = Math.max(3, this.rotationManager['keys'].length);
     let attempts = 0;
 
-    while (attempts < maxRetries) {
+    while (attempts < maxAttempts) {
       try {
         const apiKey = this.rotationManager.getCurrentKey();
         const client = new GoogleGenAI({ apiKey });
@@ -56,13 +56,17 @@ export class GoogleAIService extends BaseAIService {
         const errorMessage =
           error instanceof Error ? error.message : 'Unknown error';
 
-        if (errorMessage.includes('429') || errorMessage.includes('quota')) {
+        if (
+          errorMessage.includes('429') ||
+          errorMessage.includes('quota') ||
+          errorMessage.includes('API_KEY_INVALID')
+        ) {
           const currentKey = this.rotationManager.getCurrentKey();
           this.rotationManager.markFailed(currentKey);
           continue;
         }
 
-        if (attempts === maxRetries) {
+        if (attempts >= maxAttempts) {
           throw new Error(
             `Google AI Error after ${attempts} attempts: ${errorMessage}`
           );
@@ -70,6 +74,8 @@ export class GoogleAIService extends BaseAIService {
       }
     }
 
-    throw new Error('Failed to generate commit message after multiple retries');
+    throw new Error(
+      'Failed to generate commit message: All API keys exhausted or rate limited.'
+    );
   }
 }

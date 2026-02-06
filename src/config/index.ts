@@ -55,20 +55,18 @@ export class ConfigManager {
       mergedConfig.llm.ollama.baseUrl = process.env.OLLAMA_BASE_URL;
     }
 
+    // Support up to 10 Google API Keys
     const googleKeys: string[] = [];
-    if (process.env.GOOGLE_API_KEY) {
-      googleKeys.push(process.env.GOOGLE_API_KEY);
-    }
+    if (process.env.GOOGLE_API_KEY) googleKeys.push(process.env.GOOGLE_API_KEY);
 
-    let i = 1;
-    while (process.env[`GOOGLE_API_KEY_${i}`]) {
-      googleKeys.push(process.env[`GOOGLE_API_KEY_${i}`]!);
-      i++;
+    for (let i = 1; i <= 10; i++) {
+      const key = process.env[`GOOGLE_API_KEY_${i}`];
+      if (key) googleKeys.push(key);
     }
 
     if (googleKeys.length > 0) {
       mergedConfig.llm.google = {
-        apiKeys: googleKeys,
+        apiKeys: [...new Set(googleKeys)], // Remove duplicates
         model: process.env.GOOGLE_MODEL || 'gemini-2.0-flash',
       };
     }
@@ -93,7 +91,7 @@ export class ConfigManager {
         google: override.llm?.google
           ? {
               apiKeys: override.llm.google.apiKeys || [],
-              model: override.llm.google.model || 'gemini-2.0-flash',
+              model: override.llm.google.model || 'gemini-2.5-flash-lite',
             }
           : base.llm.google,
       },
