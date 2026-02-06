@@ -41,12 +41,11 @@ export class RefinementUI {
   }
 
   private displayPreview(result: CommitResult): void {
-    console.clear();
     console.log(chalk.green('\n═══════════ Commit Preview ═══════════'));
-    console.log(chalk.bold(result.title));
-    if (result.description) {
+    console.log(chalk.white.bold(result.title));
+    if (result.description && result.description.trim()) {
       console.log(chalk.dim('──────────────────────────────────────'));
-      console.log(result.description);
+      console.log(chalk.white(result.description));
     }
     console.log(chalk.green('══════════════════════════════════════\n'));
   }

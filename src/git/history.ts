@@ -2,14 +2,13 @@ import { GitOperationsService } from '@/services/git/git-operations.service';
 import { CommitHistoryEntry } from '@/types';
 
 export class GitHistoryService {
+  private readonly SEP = '|||SEP|||';
+
   constructor(private gitOps: GitOperationsService) {}
 
   async getHistory(range?: string): Promise<CommitHistoryEntry[]> {
-    const args = [
-      'log',
-      '--pretty=format:%H||%an||%ad||%s||%b',
-      '--date=short',
-    ];
+    const format = `%H${this.SEP}%an${this.SEP}%ad${this.SEP}%s${this.SEP}%b`;
+    const args = ['log', `--pretty=format:${format}`, '--date=short'];
     if (range) {
       args.push(range);
     }
@@ -18,8 +17,14 @@ export class GitHistoryService {
     const lines = output.split('\n').filter(Boolean);
 
     return lines.map(line => {
-      const [hash, author, date, subject, body] = line.split('||');
-      return { hash, author, date, subject, body: body || '' };
+      const parts = line.split(this.SEP);
+      return {
+        hash: parts[0] || '',
+        author: parts[1] || '',
+        date: parts[2] || '',
+        subject: parts[3] || '',
+        body: parts[4] || '',
+      };
     });
   }
 

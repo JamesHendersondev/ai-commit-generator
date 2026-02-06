@@ -4,7 +4,6 @@ import { generateCommand } from '@/cli/commands/generate';
 import { branchSummaryCommand } from '@/cli/commands/branch-summary';
 import { changelogCommand } from '@/cli/commands/changelog';
 import { releaseNotesCommand } from '@/cli/commands/release-notes';
-import { HookInstaller } from '@/hooks/install-hook';
 import { CiManager } from '@/ci/ci-manager';
 import { CommandParserUtil } from '@/utils/command-parser.util';
 import chalk from 'chalk';
@@ -26,11 +25,9 @@ program
   .description('Generate a commit message from changes')
   .option('-s, --staged', 'Use only staged changes', false)
   .option('-m, --message <message>', 'Provide extra context')
-  .option('--hook-mode', 'Run in git hook mode', false)
   .action(async options => {
     await generateCommand({
       staged: options.staged,
-      hookMode: options.hookMode,
       message: options.message || args.message,
     });
   });
@@ -55,13 +52,6 @@ program
   .description('Generate AI-powered release notes')
   .action(async () => {
     await releaseNotesCommand();
-  });
-
-program
-  .command('install-hook')
-  .description('Install git hook for auto-generation')
-  .action(() => {
-    new HookInstaller().install();
   });
 
 if (!process.argv.slice(2).length) {

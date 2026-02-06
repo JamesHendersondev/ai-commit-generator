@@ -31,7 +31,12 @@ export async function releaseNotesCommand() {
       You are a product manager.
       Create high-level, user-friendly release notes from a list of technical git commits.
       Group changes into "New Features", "Improvements", and "Bug Fixes".
-      Use Markdown format.
+
+      Output MUST be valid JSON. Do not include markdown fences.
+      {
+        "title": "Release Name/Version",
+        "description": "Markdown formatted content"
+      }
     `;
 
     const userPrompt = `
@@ -47,9 +52,9 @@ export async function releaseNotesCommand() {
     });
 
     console.log(chalk.green('\n═══════════ AI Release Notes ═══════════'));
-    console.log(chalk.bold(response.title));
+    console.log(chalk.white.bold(response.title));
     console.log(chalk.dim('────────────────────────────────────────'));
-    console.log(response.description);
+    console.log(chalk.white(response.description));
     console.log(chalk.green('════════════════════════════════════════\n'));
   } catch (error) {
     console.error(chalk.red('Error generating release notes:'), error);

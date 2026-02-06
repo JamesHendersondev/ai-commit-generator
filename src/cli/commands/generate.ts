@@ -11,12 +11,10 @@ import { SemanticAnalyzer } from '@/analysis/analyzer';
 import { RefinementUI } from '@/interactive/refinement-ui';
 import { CommitLinter } from '@/validation/commit-linter';
 import { CommitResult } from '@/types';
-import { CacheManager } from '@/performance/cache-manager';
 import { PluginManager } from '@/plugins/manager';
 
 export async function generateCommand(options: {
   staged: boolean;
-  hookMode?: boolean;
   message?: string | null;
 }) {
   const configManager = new ConfigManager();
@@ -32,7 +30,6 @@ export async function generateCommand(options: {
   const promptBuilder = new PromptBuilderService();
   const refinementUI = new RefinementUI();
   const linter = new CommitLinter();
-  const cacheManager = new CacheManager();
   const pluginManager = new PluginManager();
 
   if (!(await gitManager.isRepo())) {
@@ -72,13 +69,6 @@ export async function generateCommand(options: {
 
   await pluginManager.runPreAnalyze(changesContext);
 
-  const diffString = JSON.stringify(changesContext.changesContent);
-  const cachedResult = await cacheManager.get(diffString);
-
-  if (cachedResult && !options.hookMode) {
-    console.log(chalk.green('⚡ Using cached commit message'));
-  }
-
   const projectOutline = await projectManager.loadProjectOutline();
   const memory = await memoryManager.loadMemory();
   const analysis = semanticAnalyzer.analyze(changesContext);
@@ -90,7 +80,7 @@ export async function generateCommand(options: {
   }
 
   let userInstruction: string | null = null;
-  let currentResult: CommitResult | null = cachedResult;
+  let currentResult: CommitResult | null = null;
 
   while (true) {
     try {
@@ -117,8 +107,6 @@ export async function generateCommand(options: {
             ? `${aiResponse.title}\n\n${aiResponse.description}`
             : aiResponse.title,
         };
-
-        await cacheManager.set(diffString, currentResult);
       }
 
       currentResult = await pluginManager.runPostGenerate(currentResult);
@@ -134,13 +122,9 @@ export async function generateCommand(options: {
         await refinementUI.refine(currentResult);
 
       if (action === 'commit') {
-        if (options.hookMode) {
-          console.log(finalResult.fullMessage);
-        } else {
-          await gitManager.commit(finalResult.fullMessage);
-          await memoryManager.addCommit(finalResult.fullMessage);
-          console.log(chalk.green('✔ Changes committed successfully!'));
-        }
+        await gitManager.commit(finalResult.fullMessage);
+        await memoryManager.addCommit(finalResult.fullMessage);
+        console.log(chalk.green('✔ Changes committed successfully!'));
         break;
       } else if (action === 'cancel') {
         console.log(chalk.yellow('Commit cancelled.'));

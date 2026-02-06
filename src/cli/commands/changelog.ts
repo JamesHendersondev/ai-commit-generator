@@ -25,6 +25,8 @@ export async function changelogCommand() {
     };
 
     for (const commit of commits) {
+      if (!commit.subject) continue;
+
       const match = commit.subject.match(/^(\w+)(\(.*\))?:/);
       const type = match ? match[1] : 'others';
 

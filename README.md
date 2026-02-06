@@ -5,12 +5,11 @@ An intelligent, privacy-focused commit message generator that leverages local LL
 ## 🚀 Features
 
 - **Privacy First**: Local processing via Ollama by default.
-- **Conventional Commits**: Strict adherence to the [Conventional Commits](https://www.conventionalcommits.org/) specification.
+- **Conventional Commits**: Strict adherence to the Conventional Commits specification.
 - **Semantic Analysis**: Automatic detection of scopes, change types, and breaking changes.
 - **Multi-LLM Support**: Seamlessly switch between Ollama and Google Gemini with automatic key rotation.
 - **Project Memory**: Learns your project's specific commit style over time.
 - **Ecosystem Tools**: Generate PR summaries, changelogs, and AI-powered release notes.
-- **Git Hook Integration**: Automatically generate messages during the native git workflow.
 
 ## 📦 Installation
 
@@ -33,7 +32,7 @@ pnpm link --global
 
 ### 1. Environment Variables (.env)
 
-Create a `.env` file in your project root or home directory:
+Create a `.env` file in your project root:
 
 ```env
 # Provider Selection (google | ollama)
@@ -47,75 +46,37 @@ OLLAMA_MODEL=llama3
 GOOGLE_MODEL=gemini-2.0-flash
 GOOGLE_API_KEY=your_primary_key
 GOOGLE_API_KEY_1=fallback_key_1
-GOOGLE_API_KEY_2=fallback_key_2
-```
-
-### 2. Advanced Configuration (ai-commit-config.yaml)
-
-For granular control, create a `ai-commit-config.yaml` in your repository:
-
-```yaml
-llm:
-  provider: 'ollama'
-  ollama:
-    model: 'llama3'
-    baseUrl: 'http://localhost:11434'
-    temperature: 0.3
-  google:
-    model: 'gemini-2.0-flash'
-    apiKeys: ['key1', 'key2']
-
-commit:
-  convention: 'conventional'
 ```
 
 ## 🛠 Usage
 
 ### Generate Commit Message
 
-The primary command to analyze changes and generate a message.
-
 ```bash
-# Analyze all changes and stage them automatically
+# Analyze all changes
 ai-commit generate
 
-# Use only already staged changes
+# Use only staged changes
 ai-commit generate --staged
 
-# Provide additional context to the AI
-ai-commit generate -m "this fix addresses the login race condition"
+# Provide additional context
+ai-commit generate -m "fixing login race condition"
 ```
 
 ### PR/Branch Summary
 
-Generate a structured summary for a Pull Request by comparing your current branch with a target.
-
 ```bash
-# Compare against 'main'
-ai-commit summary
-
-# Compare against a specific branch
-ai-commit summary --target develop
+ai-commit summary --target main
 ```
 
 ### Changelog & Release Notes
 
-Manage your project history.
-
 ```bash
-# Generate a CHANGELOG.md based on conventional commits
+# Generate CHANGELOG.md
 ai-commit changelog
 
-# Generate AI-powered high-level release notes
+# Generate AI release notes
 ai-commit release-notes
-```
-
-### Git Hook Integration
-
-Install a `prepare-commit-msg` hook to trigger the generator automatically when you run `git commit`.
-
-```bash
-ai-commit install-hook
 ```
 
 ## 🧠 Advanced Context
@@ -125,16 +86,14 @@ ai-commit install-hook
 To give the AI a deeper understanding of your architecture, create a file at:
 `.local/projectOutlineGitCommit.md`
 
-Describe your project's modules, tech stack, and specific naming conventions here.
-
 ### Commit Memory
 
-The tool stores a history of your accepted commits in `.local/commit-memory.json` to ensure style consistency across your team.
+The tool stores a history of your accepted commits in `.local/commit-memory.json` to ensure style consistency.
 
 ## 🛡 Privacy
 
 - **Ollama**: Your code never leaves your machine.
-- **Google AI**: Diffs are sent to Google APIs only if explicitly configured. No telemetry or usage data is collected by this tool.
+- **Google AI**: Diffs are sent to Google APIs only if explicitly configured.
 
 ## 📄 License
 
