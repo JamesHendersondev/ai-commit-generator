@@ -1,10 +1,9 @@
-import { CommitResult } from '@/types';
+import { CommitMessageResponse } from '@/types';
 
 export class CommitLinter {
-  validate(commit: CommitResult): string[] {
+  validate(commit: CommitMessageResponse): string[] {
     const errors: string[] = [];
 
-    // Conventional Commit Regex: type(scope): description
     const conventionRegex =
       /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?: .+/;
 
@@ -22,7 +21,10 @@ export class CommitLinter {
       errors.push('Title should not end with a period.');
     }
 
-    if (commit.title[0] !== commit.title[0].toLowerCase()) {
+    if (
+      commit.title.length > 0 &&
+      commit.title[0] !== commit.title[0].toLowerCase()
+    ) {
       errors.push('Title should start with lowercase.');
     }
 

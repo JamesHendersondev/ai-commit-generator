@@ -10,6 +10,7 @@ import { MemoryManager } from '@/context/memory';
 import { SemanticAnalyzer } from '@/analysis/analyzer';
 import { RefinementUI } from '@/interactive/refinement-ui';
 import { CommitLinter } from '@/validation/commit-linter';
+import { CommitResult } from '@/types';
 
 export async function generateCommand(options: {
   staged: boolean;
@@ -83,10 +84,17 @@ export async function generateCommand(options: {
       );
 
       const aiService = AIServiceFactory.create(config.llm);
-      const result = await aiService.generateCommitMessage({
+      const aiResponse = await aiService.generateCommitMessage({
         systemPrompt: promptContext.system,
         userPrompt: promptContext.user,
       });
+
+      const result: CommitResult = {
+        ...aiResponse,
+        fullMessage: aiResponse.description
+          ? `${aiResponse.title}\n\n${aiResponse.description}`
+          : aiResponse.title,
+      };
 
       const lintErrors = linter.validate(result);
       if (lintErrors.length > 0) {
@@ -98,15 +106,11 @@ export async function generateCommand(options: {
       const { action, result: finalResult } = await refinementUI.refine(result);
 
       if (action === 'commit') {
-        const fullMessage = finalResult.description
-          ? `${finalResult.title}\n\n${finalResult.description}`
-          : finalResult.title;
-
         if (options.hookMode) {
-          console.log(fullMessage);
+          console.log(finalResult.fullMessage);
         } else {
-          await gitManager.commit(fullMessage);
-          await memoryManager.addCommit(fullMessage);
+          await gitManager.commit(finalResult.fullMessage);
+          await memoryManager.addCommit(finalResult.fullMessage);
           console.log(chalk.green('✔ Changes committed successfully!'));
         }
         break;

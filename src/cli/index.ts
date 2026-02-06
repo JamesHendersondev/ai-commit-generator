@@ -2,6 +2,7 @@
 import { Command } from 'commander';
 import { generateCommand } from './commands/generate';
 import { branchSummaryCommand } from './commands/branch-summary';
+import { HookInstaller } from '@/hooks/install-hook';
 
 const program = new Command();
 
@@ -14,6 +15,7 @@ program
   .command('generate')
   .description('Generate a commit message from changes')
   .option('-s, --staged', 'Use only staged changes', false)
+  .option('--hook-mode', 'Run in git hook mode', false)
   .action(async options => {
     await generateCommand(options);
   });
@@ -24,6 +26,13 @@ program
   .option('-t, --target <branch>', 'Target branch to compare against', 'main')
   .action(async options => {
     await branchSummaryCommand(options.target);
+  });
+
+program
+  .command('install-hook')
+  .description('Install git hook for auto-generation')
+  .action(() => {
+    new HookInstaller().install();
   });
 
 if (!process.argv.slice(2).length) {
