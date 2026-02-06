@@ -1,7 +1,7 @@
 export type AIProvider = 'google' | 'ollama';
 
 export interface GoogleAIConfig {
-  apiKeys: string[];
+  apiKey: string;
   model: string;
 }
 
@@ -111,6 +111,7 @@ export interface SemanticAnalysis {
   detectedScopes: string[];
   primaryType: string;
   isBreaking: boolean;
+  breakingReason?: string;
 }
 
 export interface BranchSummary {
@@ -118,4 +119,16 @@ export interface BranchSummary {
   overview: string;
   changes: string[];
   breakingChanges: string[];
+}
+
+export interface Plugin {
+  name: string;
+  onPreAnalyze?(context: GitChangesContext): Promise<void>;
+  onPostGenerate?(result: CommitResult): Promise<CommitResult>;
+}
+
+export interface CacheEntry {
+  hash: string;
+  timestamp: number;
+  result: CommitResult;
 }
