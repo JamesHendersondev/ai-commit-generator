@@ -15,10 +15,8 @@ class AICommitGenerator {
   private promptBuilder;
 
   constructor(workingDirectory: string) {
-    // Validate working directory
     ValidationUtil.validateWorkingDirectory(workingDirectory);
 
-    // Initialize services
     this.aiService = AIServiceFactory.create(appConfig.aiProvider);
     this.gitOpsService = new GitOperationsService(workingDirectory);
     this.gitDiffService = new GitDiffService(this.gitOpsService);
@@ -27,7 +25,6 @@ class AICommitGenerator {
 
   async generateAndCommit(userMessage: string | null): Promise<void> {
     try {
-      // Step 1: Gather git changes
       LoggerUtil.info('Analyzing git changes...');
       const changesContext = await this.gitDiffService.getChangesContext();
 
@@ -43,15 +40,20 @@ class AICommitGenerator {
       LoggerUtil.success(
         `Found ${Object.keys(changesContext.fileTree).length} changed file(s)`
       );
+
+      const projectContext = await this.gitOpsService.getProjectContext();
+      if (projectContext) {
+        LoggerUtil.info('Found project context file (.local/projectCommit.md)');
+      }
+
       LoggerUtil.newLine();
 
-      // Step 2: Build prompts
       const promptContext = this.promptBuilder.buildPromptContext(
         changesContext,
-        userMessage
+        userMessage,
+        projectContext
       );
 
-      // Step 3: Generate commit message
       LoggerUtil.warning('🤖 Generating commit message with AI...');
       LoggerUtil.info('This may take a few seconds...');
       LoggerUtil.newLine();
@@ -61,13 +63,11 @@ class AICommitGenerator {
         userPrompt: promptContext.user,
       });
 
-      // Step 4: Display preview
       LoggerUtil.printCommitPreview(
         commitMessage.title,
         commitMessage.description
       );
 
-      // Step 5: Confirm with user
       const confirmed = await UserPromptUtil.confirmCommit();
 
       if (!confirmed) {
@@ -75,7 +75,6 @@ class AICommitGenerator {
         return;
       }
 
-      // Step 6: Perform commit
       LoggerUtil.newLine();
       LoggerUtil.info('Committing changes...');
 
@@ -109,20 +108,16 @@ class AICommitGenerator {
   }
 }
 
-// Main execution
 (async () => {
   try {
-    // Display welcome message
     LoggerUtil.newLine();
     LoggerUtil.highlight('═══════════════════════════════════════════');
     LoggerUtil.highlight('   AI-Powered Commit Message Generator    ');
     LoggerUtil.highlight('═══════════════════════════════════════════');
     LoggerUtil.newLine();
 
-    // Parse command-line arguments
     const args = CommandParserUtil.parseArguments();
 
-    // Display configuration
     LoggerUtil.info(
       `AI Provider: ${appConfig.aiProvider.provider.toUpperCase()}`
     );
@@ -137,7 +132,6 @@ class AICommitGenerator {
     }
     LoggerUtil.newLine();
 
-    // Create and run generator
     const generator = new AICommitGenerator(args.workingDirectory);
     await generator.generateAndCommit(args.message);
   } catch (error) {

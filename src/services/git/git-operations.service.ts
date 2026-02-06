@@ -1,5 +1,8 @@
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import { readFile, access } from 'fs/promises';
+import { constants } from 'fs';
+import { join } from 'path';
 
 const execFileAsync = promisify(execFile);
 
@@ -10,7 +13,7 @@ export class GitOperationsService {
     try {
       const { stdout } = await execFileAsync(command, args, {
         cwd: this.workingDirectory,
-        maxBuffer: 1024 * 1024 * 10, // 10MB buffer
+        maxBuffer: 1024 * 1024 * 10,
       });
       return stdout.trim();
     } catch (error) {
@@ -39,5 +42,16 @@ export class GitOperationsService {
 
   async commit(message: string): Promise<void> {
     await this.executeCommand('git', ['commit', '-m', message]);
+  }
+
+  async getProjectContext(): Promise<string | null> {
+    const filePath = join(this.workingDirectory, '.local', 'projectCommit.md');
+    try {
+      await access(filePath, constants.R_OK);
+      const content = await readFile(filePath, 'utf-8');
+      return content.trim();
+    } catch (error) {
+      return null;
+    }
   }
 }

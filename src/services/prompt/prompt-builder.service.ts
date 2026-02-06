@@ -4,10 +4,15 @@ import { GitChangesContext, PromptContext } from '@/types/git.types';
 export class PromptBuilderService {
   buildPromptContext(
     context: GitChangesContext,
-    userMessage: string | null
+    userMessage: string | null,
+    projectContext: string | null
   ): PromptContext {
     const systemPrompt = SYSTEM_PROMPT_TEMPLATE;
-    const userPrompt = this.buildUserPrompt(context, userMessage);
+    const userPrompt = this.buildUserPrompt(
+      context,
+      userMessage,
+      projectContext
+    );
 
     return {
       system: systemPrompt,
@@ -17,13 +22,21 @@ export class PromptBuilderService {
 
   private buildUserPrompt(
     context: GitChangesContext,
-    userMessage: string | null
+    userMessage: string | null,
+    projectContext: string | null
   ): string {
     const messagePart = userMessage
       ? `User Context: "${userMessage}"\nUse this as reference only. Analyze the full changes below to generate the commit message.\n\n`
       : '';
 
-    return `${messagePart}WORKING_BRANCH_START
+    const projectContextPart = projectContext
+      ? `PROJECT_SPECIFIC_CONTEXT_START
+The following is project-specific context, history, or rules found in .local/projectCommit.md. Use this to guide the commit message generation:
+${projectContext}
+PROJECT_SPECIFIC_CONTEXT_END\n\n`
+      : '';
+
+    return `${messagePart}${projectContextPart}WORKING_BRANCH_START
 ${context.workingBranch}
 WORKING_BRANCH_END
 
