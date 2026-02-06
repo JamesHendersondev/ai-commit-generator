@@ -132,3 +132,11 @@ export interface CacheEntry {
   timestamp: number;
   result: CommitResult;
 }
+
+export interface CommitHistoryEntry {
+  hash: string;
+  author: string;
+  date: string;
+  subject: string;
+  body: string;
+}
