@@ -3,7 +3,7 @@ import {
   GitChangeType,
   GitDiffContent,
   GitFileChange,
-} from '@/types/git.types';
+} from '@/types';
 import { GitOperationsService } from './git-operations.service';
 
 export class GitDiffService {

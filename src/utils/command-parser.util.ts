@@ -1,4 +1,4 @@
-import { CLIArguments } from '@/types/git.types';
+import { CLIArguments } from '@/types';
 
 export class CommandParserUtil {
   static parseArguments(): CLIArguments {

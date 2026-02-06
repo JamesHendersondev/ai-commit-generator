@@ -1,5 +1,5 @@
 import { SYSTEM_PROMPT_TEMPLATE } from '@/prompts/system-prompt.template';
-import { GitChangesContext, PromptContext } from '@/types/git.types';
+import { GitChangesContext, PromptContext } from '@/types';
 
 export class PromptBuilderService {
   buildPromptContext(
