@@ -1,10 +1,15 @@
 export interface AppConfig {
   llm: {
-    provider: 'ollama';
+    provider: 'ollama' | 'google';
     ollama: {
       model: string;
       baseUrl: string;
       temperature: number;
+    };
+    // Placeholder for Phase 3
+    google?: {
+      apiKey?: string;
+      model?: string;
     };
   };
   commit: {

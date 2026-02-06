@@ -2,18 +2,20 @@
   "name": "ai-commit-gen",
   "version": "1.0.0",
   "description": "Privacy-focused AI commit message generator",
-  "main": "dist/cli/index.js",
+  "main": "dist/index.js",
   "bin": {
-    "ai-commit": "./dist/cli/index.js"
+    "ai-commit": "./dist/index.js"
   },
   "scripts": {
-    "build": "tsc",
-    "start": "node dist/cli/index.js",
-    "dev": "ts-node src/cli/index.ts"
+    "build": "tsc && tsc-alias",
+    "start": "node dist/index.js",
+    "dev": "ts-node -r tsconfig-paths/register src/index.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "chalk": "^4.1.2",
     "commander": "^11.1.0",
+    "dotenv": "^16.4.1",
     "inquirer": "^8.2.6",
     "js-yaml": "^4.1.0",
     "ollama": "^0.5.0",
@@ -23,6 +25,8 @@
     "@types/inquirer": "^9.0.7",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.11.5",
+    "tsc-alias": "^1.8.8",
+    "tsconfig-paths": "^4.2.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.3.3"
   }
