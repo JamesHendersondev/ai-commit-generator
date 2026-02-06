@@ -1,4 +1,3 @@
-import inquirer from 'inquirer';
 import chalk from 'chalk';
 import { ConfigManager } from '@/config';
 import { GitManager } from '@/git';
@@ -9,8 +8,13 @@ import { PromptBuilderService } from '@/services/prompt/prompt-builder.service';
 import { ProjectContextManager } from '@/context/project';
 import { MemoryManager } from '@/context/memory';
 import { SemanticAnalyzer } from '@/analysis/analyzer';
+import { RefinementUI } from '@/interactive/refinement-ui';
+import { CommitLinter } from '@/validation/commit-linter';
 
-export async function generateCommand(options: { staged: boolean }) {
+export async function generateCommand(options: {
+  staged: boolean;
+  hookMode?: boolean;
+}) {
   const configManager = new ConfigManager();
   const config = configManager.getConfig();
 
@@ -22,6 +26,8 @@ export async function generateCommand(options: { staged: boolean }) {
   const memoryManager = new MemoryManager();
   const semanticAnalyzer = new SemanticAnalyzer();
   const promptBuilder = new PromptBuilderService();
+  const refinementUI = new RefinementUI();
+  const linter = new CommitLinter();
 
   if (!(await gitManager.isRepo())) {
     console.error(chalk.red('Error: Not a git repository'));
@@ -62,67 +68,70 @@ export async function generateCommand(options: { staged: boolean }) {
   const memory = await memoryManager.loadMemory();
   const analysis = semanticAnalyzer.analyze(changesContext);
 
-  if (projectOutline.exists) {
-    console.log(chalk.cyan('ℹ Loaded project context'));
-  }
-  if (memory.recentCommits.length > 0) {
-    console.log(
-      chalk.cyan(`ℹ Loaded ${memory.recentCommits.length} previous commits`)
-    );
-  }
+  let userInstruction: string | null = null;
 
-  console.log(chalk.blue('ℹ Generating commit message...'));
+  while (true) {
+    console.log(chalk.blue('ℹ Generating commit message...'));
 
-  try {
-    const promptContext = promptBuilder.buildPromptContext(
-      changesContext,
-      null,
-      projectOutline,
-      memory,
-      analysis
-    );
+    try {
+      const promptContext = promptBuilder.buildPromptContext(
+        changesContext,
+        userInstruction,
+        projectOutline,
+        memory,
+        analysis
+      );
 
-    const aiService = AIServiceFactory.create(config.llm);
-    const result = await aiService.generateCommitMessage({
-      systemPrompt: promptContext.system,
-      userPrompt: promptContext.user,
-    });
+      const aiService = AIServiceFactory.create(config.llm);
+      const result = await aiService.generateCommitMessage({
+        systemPrompt: promptContext.system,
+        userPrompt: promptContext.user,
+      });
 
-    console.log(chalk.green('\n══════════════════════════════════════'));
-    console.log(chalk.bold(result.title));
-    if (result.description) {
-      console.log(chalk.dim('──────────────────────────────────────'));
-      console.log(result.description);
+      const lintErrors = linter.validate(result);
+      if (lintErrors.length > 0) {
+        console.log(chalk.yellow('\n⚠ Validation Warnings:'));
+        lintErrors.forEach(err => console.log(chalk.yellow(`  - ${err}`)));
+        console.log('');
+      }
+
+      const { action, result: finalResult } = await refinementUI.refine(result);
+
+      if (action === 'commit') {
+        const fullMessage = finalResult.description
+          ? `${finalResult.title}\n\n${finalResult.description}`
+          : finalResult.title;
+
+        if (options.hookMode) {
+          console.log(fullMessage);
+        } else {
+          await gitManager.commit(fullMessage);
+          await memoryManager.addCommit(fullMessage);
+          console.log(chalk.green('✔ Changes committed successfully!'));
+        }
+        break;
+      } else if (action === 'cancel') {
+        console.log(chalk.yellow('Commit cancelled.'));
+        break;
+      } else if (action === 'regenerate') {
+        const { instruction } = await import('inquirer').then(m =>
+          m.default.prompt([
+            {
+              type: 'input',
+              name: 'instruction',
+              message: 'Enter instructions for regeneration (optional):',
+            },
+          ])
+        );
+        userInstruction = instruction;
+        continue;
+      }
+    } catch (error) {
+      console.error(
+        chalk.red('Error generating commit:'),
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+      break;
     }
-    console.log(chalk.green('══════════════════════════════════════\n'));
-
-    const { action } = await inquirer.prompt([
-      {
-        type: 'list',
-        name: 'action',
-        message: 'What would you like to do?',
-        choices: [
-          { name: 'Commit', value: 'commit' },
-          { name: 'Cancel', value: 'cancel' },
-        ],
-      },
-    ]);
-
-    if (action === 'commit') {
-      const fullMessage = result.description
-        ? `${result.title}\n\n${result.description}`
-        : result.title;
-
-      await gitManager.commit(fullMessage);
-      await memoryManager.addCommit(fullMessage);
-      console.log(chalk.green('✔ Changes committed successfully!'));
-    } else {
-      console.log(chalk.yellow('Commit cancelled.'));
-    }
-  } catch (error) {
-    console.error(
-      chalk.red('Error generating commit:'),
-      error instanceof Error ? error.message : 'Unknown error'
-    );
   }
 }
