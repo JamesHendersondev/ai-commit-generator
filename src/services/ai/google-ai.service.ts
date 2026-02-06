@@ -1,15 +1,15 @@
 import { AIGenerationOptions, CommitMessageResponse } from '@/types/ai.types';
 import { GoogleAIConfig } from '@/types/config.types';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
 import { BaseAIService } from './base-ai.service';
 
 export class GoogleAIService extends BaseAIService {
-  private client: GoogleGenerativeAI;
+  private client: GoogleGenAI;
   private modelName: string;
 
   constructor(config: GoogleAIConfig) {
     super();
-    this.client = new GoogleGenerativeAI(config.apiKey);
+    this.client = new GoogleGenAI({ apiKey: config.apiKey });
     this.modelName = config.model;
   }
 
@@ -17,17 +17,27 @@ export class GoogleAIService extends BaseAIService {
     options: AIGenerationOptions
   ): Promise<CommitMessageResponse> {
     try {
-      const model = this.client.getGenerativeModel({
+      const result = await this.client.models.generateContent({
         model: this.modelName,
-        generationConfig: {
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: options.userPrompt }],
+          },
+        ],
+        config: {
           responseMimeType: 'application/json',
+          systemInstruction: {
+            parts: [{ text: options.systemPrompt }],
+          },
         },
-        systemInstruction: options.systemPrompt,
       });
 
-      const result = await model.generateContent(options.userPrompt);
-      const response = result.response;
-      const text = response.text();
+      const text = result?.text;
+
+      if (!text) {
+        throw new Error('No response text received from Google AI');
+      }
 
       return this.parseJSONResponse(text);
     } catch (error) {
