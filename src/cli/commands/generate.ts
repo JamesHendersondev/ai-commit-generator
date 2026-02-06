@@ -2,19 +2,33 @@ import inquirer from 'inquirer';
 import chalk from 'chalk';
 import { ConfigManager } from '@/config';
 import { GitManager } from '@/git';
-import { OllamaProvider } from '@/llm/providers/ollama';
+import { GitDiffService } from '@/services/git/git-diff.service';
+import { GitOperationsService } from '@/services/git/git-operations.service';
+import { AIServiceFactory } from '@/services/ai/ai-factory.service';
+import { PromptBuilderService } from '@/services/prompt/prompt-builder.service';
+import { ProjectContextManager } from '@/context/project';
+import { MemoryManager } from '@/context/memory';
+import { SemanticAnalyzer } from '@/analysis/analyzer';
 
 export async function generateCommand(options: { staged: boolean }) {
   const configManager = new ConfigManager();
   const config = configManager.getConfig();
-  const git = new GitManager();
 
-  if (!(await git.isRepo())) {
+  const gitOps = new GitOperationsService(process.cwd());
+  const gitManager = new GitManager();
+  const gitDiffService = new GitDiffService(gitOps);
+
+  const projectManager = new ProjectContextManager();
+  const memoryManager = new MemoryManager();
+  const semanticAnalyzer = new SemanticAnalyzer();
+  const promptBuilder = new PromptBuilderService();
+
+  if (!(await gitManager.isRepo())) {
     console.error(chalk.red('Error: Not a git repository'));
     process.exit(1);
   }
 
-  const status = await git.getStatus();
+  const status = await gitManager.getStatus();
 
   if (options.staged && status.staged.length === 0) {
     console.log(chalk.yellow('No staged changes found.'));
@@ -32,22 +46,47 @@ export async function generateCommand(options: { staged: boolean }) {
 
   if (!options.staged && status.staged.length === 0) {
     console.log(chalk.cyan('ℹ Staging all changes...'));
-    await git.addAll();
+    await gitManager.addAll();
   }
 
   console.log(chalk.blue('ℹ Analyzing changes...'));
-  const diff = await git.getDiff(true);
 
-  if (!diff.trim()) {
-    console.log(chalk.yellow('Diff is empty.'));
+  const changesContext = await gitDiffService.getChangesContext();
+
+  if (Object.keys(changesContext.fileTree).length === 0) {
+    console.log(chalk.yellow('No changes detected in diff.'));
     return;
+  }
+
+  const projectOutline = await projectManager.loadProjectOutline();
+  const memory = await memoryManager.loadMemory();
+  const analysis = semanticAnalyzer.analyze(changesContext);
+
+  if (projectOutline.exists) {
+    console.log(chalk.cyan('ℹ Loaded project context'));
+  }
+  if (memory.recentCommits.length > 0) {
+    console.log(
+      chalk.cyan(`ℹ Loaded ${memory.recentCommits.length} previous commits`)
+    );
   }
 
   console.log(chalk.blue('ℹ Generating commit message...'));
 
   try {
-    const provider = new OllamaProvider(config.llm.ollama);
-    const result = await provider.generateCommit(diff);
+    const promptContext = promptBuilder.buildPromptContext(
+      changesContext,
+      null,
+      projectOutline,
+      memory,
+      analysis
+    );
+
+    const aiService = AIServiceFactory.create(config.llm);
+    const result = await aiService.generateCommitMessage({
+      systemPrompt: promptContext.system,
+      userPrompt: promptContext.user,
+    });
 
     console.log(chalk.green('\n══════════════════════════════════════'));
     console.log(chalk.bold(result.title));
@@ -70,7 +109,12 @@ export async function generateCommand(options: { staged: boolean }) {
     ]);
 
     if (action === 'commit') {
-      await git.commit(result.fullMessage);
+      const fullMessage = result.description
+        ? `${result.title}\n\n${result.description}`
+        : result.title;
+
+      await gitManager.commit(fullMessage);
+      await memoryManager.addCommit(fullMessage);
       console.log(chalk.green('✔ Changes committed successfully!'));
     } else {
       console.log(chalk.yellow('Commit cancelled.'));
@@ -80,9 +124,5 @@ export async function generateCommand(options: { staged: boolean }) {
       chalk.red('Error generating commit:'),
       error instanceof Error ? error.message : 'Unknown error'
     );
-    if (error instanceof Error && error.message.includes('fetch')) {
-      console.log(chalk.yellow('Hint: Is Ollama running? (ollama serve)'));
-      console.log(chalk.yellow(`Model configured: ${config.llm.ollama.model}`));
-    }
   }
 }
