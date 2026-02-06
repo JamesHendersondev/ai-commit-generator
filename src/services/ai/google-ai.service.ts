@@ -1,5 +1,8 @@
-import { AIGenerationOptions, CommitMessageResponse } from '@/types/ai.types';
-import { GoogleAIConfig } from '@/types/config.types';
+import {
+  AIGenerationOptions,
+  CommitMessageResponse,
+  GoogleAIConfig,
+} from '@/types';
 import { GoogleGenAI } from '@google/genai';
 import { BaseAIService } from './base-ai.service';
 

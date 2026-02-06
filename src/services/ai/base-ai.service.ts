@@ -2,7 +2,7 @@ import {
   AIGenerationOptions,
   AIServiceInterface,
   CommitMessageResponse,
-} from '@/types/ai.types';
+} from '@/types';
 
 export abstract class BaseAIService implements AIServiceInterface {
   abstract generateCommitMessage(
@@ -38,8 +38,7 @@ export abstract class BaseAIService implements AIServiceInterface {
     }
 
     throw new Error(
-      'AI response does not match expected CommitMessageResponse format. ' +
-        'Expected: { title: string, description: string }'
+      'AI response does not match expected format. Expected: { title: string, description: string }'
     );
   }
 }

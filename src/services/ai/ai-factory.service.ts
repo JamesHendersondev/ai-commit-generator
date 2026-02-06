@@ -1,5 +1,4 @@
-import { AIServiceInterface } from '@/types/ai.types';
-import { AIProviderConfig } from '@/types/config.types';
+import { AIServiceInterface, AIProviderConfig } from '@/types';
 import { GoogleAIService } from './google-ai.service';
 import { OllamaAIService } from './ollama-ai.service';
 
