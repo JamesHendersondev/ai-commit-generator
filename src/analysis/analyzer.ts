@@ -1,11 +1,17 @@
 import { GitChangesContext, SemanticAnalysis } from '@/types';
+import { BreakingChangeDetector } from './advanced/breaking-change';
 
 export class SemanticAnalyzer {
+  private breakingDetector = new BreakingChangeDetector();
+
   analyze(context: GitChangesContext): SemanticAnalysis {
+    const breaking = this.breakingDetector.detect(context);
+
     return {
       detectedScopes: this.detectScopes(context),
       primaryType: this.detectPrimaryType(context),
-      isBreaking: this.detectBreakingChanges(context),
+      isBreaking: breaking.isBreaking,
+      breakingReason: breaking.reason,
     };
   }
 
@@ -79,9 +85,5 @@ export class SemanticAnalyzer {
     }
 
     return 'feat';
-  }
-
-  private detectBreakingChanges(context: GitChangesContext): boolean {
-    return false;
   }
 }

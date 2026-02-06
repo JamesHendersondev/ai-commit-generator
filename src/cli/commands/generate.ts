@@ -11,6 +11,8 @@ import { SemanticAnalyzer } from '@/analysis/analyzer';
 import { RefinementUI } from '@/interactive/refinement-ui';
 import { CommitLinter } from '@/validation/commit-linter';
 import { CommitResult } from '@/types';
+import { CacheManager } from '@/performance/cache-manager';
+import { PluginManager } from '@/plugins/manager';
 
 export async function generateCommand(options: {
   staged: boolean;
@@ -29,6 +31,8 @@ export async function generateCommand(options: {
   const promptBuilder = new PromptBuilderService();
   const refinementUI = new RefinementUI();
   const linter = new CommitLinter();
+  const cacheManager = new CacheManager();
+  const pluginManager = new PluginManager();
 
   if (!(await gitManager.isRepo())) {
     console.error(chalk.red('Error: Not a git repository'));
@@ -65,45 +69,68 @@ export async function generateCommand(options: {
     return;
   }
 
+  await pluginManager.runPreAnalyze(changesContext);
+
+  const diffString = JSON.stringify(changesContext.changesContent);
+  const cachedResult = await cacheManager.get(diffString);
+
+  if (cachedResult && !options.hookMode) {
+    console.log(chalk.green('⚡ Using cached commit message'));
+  }
+
   const projectOutline = await projectManager.loadProjectOutline();
   const memory = await memoryManager.loadMemory();
   const analysis = semanticAnalyzer.analyze(changesContext);
 
+  if (analysis.isBreaking) {
+    console.log(chalk.red('⚠ BREAKING CHANGE DETECTED'));
+    if (analysis.breakingReason)
+      console.log(chalk.red(`  Reason: ${analysis.breakingReason}`));
+  }
+
   let userInstruction: string | null = null;
+  let currentResult: CommitResult | null = cachedResult;
 
   while (true) {
-    console.log(chalk.blue('ℹ Generating commit message...'));
-
     try {
-      const promptContext = promptBuilder.buildPromptContext(
-        changesContext,
-        userInstruction,
-        projectOutline,
-        memory,
-        analysis
-      );
+      if (!currentResult || userInstruction) {
+        console.log(chalk.blue('ℹ Generating commit message...'));
 
-      const aiService = AIServiceFactory.create(config.llm);
-      const aiResponse = await aiService.generateCommitMessage({
-        systemPrompt: promptContext.system,
-        userPrompt: promptContext.user,
-      });
+        const promptContext = promptBuilder.buildPromptContext(
+          changesContext,
+          userInstruction,
+          projectOutline,
+          memory,
+          analysis
+        );
 
-      const result: CommitResult = {
-        ...aiResponse,
-        fullMessage: aiResponse.description
-          ? `${aiResponse.title}\n\n${aiResponse.description}`
-          : aiResponse.title,
-      };
+        const aiService = AIServiceFactory.create(config.llm);
+        const aiResponse = await aiService.generateCommitMessage({
+          systemPrompt: promptContext.system,
+          userPrompt: promptContext.user,
+        });
 
-      const lintErrors = linter.validate(result);
+        currentResult = {
+          ...aiResponse,
+          fullMessage: aiResponse.description
+            ? `${aiResponse.title}\n\n${aiResponse.description}`
+            : aiResponse.title,
+        };
+
+        await cacheManager.set(diffString, currentResult);
+      }
+
+      currentResult = await pluginManager.runPostGenerate(currentResult);
+
+      const lintErrors = linter.validate(currentResult);
       if (lintErrors.length > 0) {
         console.log(chalk.yellow('\n⚠ Validation Warnings:'));
         lintErrors.forEach(err => console.log(chalk.yellow(`  - ${err}`)));
         console.log('');
       }
 
-      const { action, result: finalResult } = await refinementUI.refine(result);
+      const { action, result: finalResult } =
+        await refinementUI.refine(currentResult);
 
       if (action === 'commit') {
         if (options.hookMode) {
@@ -128,7 +155,10 @@ export async function generateCommand(options: {
           ])
         );
         userInstruction = instruction;
+        currentResult = null;
         continue;
+      } else if (action === 'edit') {
+        currentResult = finalResult;
       }
     } catch (error) {
       console.error(
