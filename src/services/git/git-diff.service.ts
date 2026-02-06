@@ -159,27 +159,32 @@ export class GitDiffService {
           return '';
       }
     } catch (error) {
-      // If diff fails, return empty string
       return '';
     }
   }
 
   private buildFileTree(files: GitFileChange[]): Record<string, GitChangeType> {
-    return files.reduce((tree, file) => {
-      tree[file.fileName] = file.type;
-      return tree;
-    }, {} as Record<string, GitChangeType>);
+    return files.reduce(
+      (tree, file) => {
+        tree[file.fileName] = file.type;
+        return tree;
+      },
+      {} as Record<string, GitChangeType>
+    );
   }
 
   private buildChangesMap(
     changes: GitDiffContent[]
   ): Record<string, { type: GitChangeType; diff: string }> {
-    return changes.reduce((map, change) => {
-      map[change.fileName] = {
-        type: change.type,
-        diff: change.diff,
-      };
-      return map;
-    }, {} as Record<string, { type: GitChangeType; diff: string }>);
+    return changes.reduce(
+      (map, change) => {
+        map[change.fileName] = {
+          type: change.type,
+          diff: change.diff,
+        };
+        return map;
+      },
+      {} as Record<string, { type: GitChangeType; diff: string }>
+    );
   }
 }

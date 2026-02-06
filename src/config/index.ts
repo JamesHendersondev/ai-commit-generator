@@ -10,7 +10,7 @@ const DEFAULT_CONFIG: AppConfig = {
   llm: {
     provider: 'ollama',
     ollama: {
-      model: 'llama3', // Default to a common model
+      model: 'llama3',
       baseUrl: 'http://localhost:11434',
       temperature: 0.3,
     },
@@ -28,7 +28,6 @@ export class ConfigManager {
   }
 
   private loadConfig(): AppConfig {
-    // 1. Load from yaml
     const configPath = path.join(process.cwd(), 'ai-commit-config.yaml');
     let fileConfig: Partial<AppConfig> = {};
 
@@ -41,10 +40,8 @@ export class ConfigManager {
       }
     }
 
-    // 2. Merge with defaults
     const mergedConfig = this.mergeConfig(DEFAULT_CONFIG, fileConfig);
 
-    // 3. Environment variable overrides (Priority)
     if (process.env.AI_PROVIDER === 'ollama') {
       mergedConfig.llm.provider = 'ollama';
     }

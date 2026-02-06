@@ -43,12 +43,6 @@ export class GitManager {
   }
 
   async getDiff(staged: boolean = true): Promise<string> {
-    // If staged is true, we want diff of staged changes against HEAD
-    // If staged is false (meaning all changes), we might want a combination,
-    // but for Phase 1 "staged" flag logic:
-    // If user passes --staged, we look at cached.
-    // If user doesn't pass --staged, we usually stage everything then diff, or diff everything.
-    // For now, simple logic:
     const args = staged ? '--cached' : 'HEAD';
     try {
       const { stdout } = await execAsync(`git diff ${args}`);
@@ -59,7 +53,6 @@ export class GitManager {
   }
 
   async commit(message: string): Promise<void> {
-    // Escape double quotes to prevent shell issues
     const escapedMessage = message.replace(/"/g, '\\"');
     await execAsync(`git commit -m "${escapedMessage}"`);
   }

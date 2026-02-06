@@ -2,7 +2,6 @@
 import { Command } from 'commander';
 import { generateCommand } from '@/cli/commands/generate';
 
-// This file is the entry point for the CLI
 const program = new Command();
 
 program
@@ -18,7 +17,6 @@ program
     await generateCommand(options);
   });
 
-// Default action if no command provided
 if (!process.argv.slice(2).length) {
   generateCommand({ staged: false });
 } else {

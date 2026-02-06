@@ -6,7 +6,6 @@ export interface AppConfig {
       baseUrl: string;
       temperature: number;
     };
-    // Placeholder for Phase 3
     google?: {
       apiKey?: string;
       model?: string;

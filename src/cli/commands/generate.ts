@@ -9,13 +9,11 @@ export async function generateCommand(options: { staged: boolean }) {
   const config = configManager.getConfig();
   const git = new GitManager();
 
-  // 1. Validate Repo
   if (!(await git.isRepo())) {
     console.error(chalk.red('Error: Not a git repository'));
     process.exit(1);
   }
 
-  // 2. Check Status
   const status = await git.getStatus();
 
   if (options.staged && status.staged.length === 0) {
@@ -32,30 +30,25 @@ export async function generateCommand(options: { staged: boolean }) {
     return;
   }
 
-  // 3. Auto-stage if needed
   if (!options.staged && status.staged.length === 0) {
     console.log(chalk.cyan('ℹ Staging all changes...'));
     await git.addAll();
   }
 
-  // 4. Get Diff
   console.log(chalk.blue('ℹ Analyzing changes...'));
-  const diff = await git.getDiff(true); // Get staged diff
+  const diff = await git.getDiff(true);
 
   if (!diff.trim()) {
     console.log(chalk.yellow('Diff is empty.'));
     return;
   }
 
-  // 5. Generate
   console.log(chalk.blue('ℹ Generating commit message...'));
 
   try {
-    // For Phase 1, we only support Ollama
     const provider = new OllamaProvider(config.llm.ollama);
     const result = await provider.generateCommit(diff);
 
-    // 6. Preview & Confirm
     console.log(chalk.green('\n══════════════════════════════════════'));
     console.log(chalk.bold(result.title));
     if (result.description) {

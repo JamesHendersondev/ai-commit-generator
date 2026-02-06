@@ -16,7 +16,7 @@ export class OllamaProvider {
       const userPrompt = USER_PROMPT_TEMPLATE.replace(
         '{{diff}}',
         diff.substring(0, 6000)
-      ); // Limit context window
+      );
 
       const response = await this.client.chat({
         model: this.model,
@@ -30,7 +30,6 @@ export class OllamaProvider {
 
       const content = JSON.parse(response.message.content);
 
-      // Validate response structure
       if (!content.title) {
         throw new Error('Invalid response from LLM: missing title');
       }

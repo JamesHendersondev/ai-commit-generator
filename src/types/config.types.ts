@@ -1,10 +1,4 @@
-export type AIProvider = "google" | "ollama";
-
-export interface AIProviderConfig {
-  provider: AIProvider;
-  google?: GoogleAIConfig;
-  ollama?: OllamaAIConfig;
-}
+export type AIProvider = 'google' | 'ollama';
 
 export interface GoogleAIConfig {
   apiKey: string;
@@ -14,6 +8,12 @@ export interface GoogleAIConfig {
 export interface OllamaAIConfig {
   baseUrl: string;
   model: string;
+}
+
+export interface AIProviderConfig {
+  provider: AIProvider;
+  google?: GoogleAIConfig;
+  ollama?: OllamaAIConfig;
 }
 
 export interface AppConfig {

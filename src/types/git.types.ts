@@ -1,10 +1,10 @@
 export type GitChangeType =
-  | "new file"
-  | "modified"
-  | "deleted"
-  | "renamed"
-  | "copied"
-  | "typechange";
+  | 'new file'
+  | 'modified'
+  | 'deleted'
+  | 'renamed'
+  | 'copied'
+  | 'typechange';
 
 export interface GitFileChange {
   type: GitChangeType;
