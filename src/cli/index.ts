@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+import { Command } from 'commander';
+import { generateCommand } from './commands/generate';
+import { branchSummaryCommand } from './commands/branch-summary';
+
+const program = new Command();
+
+program
+  .name('ai-commit')
+  .description('AI-powered commit message generator')
+  .version('1.0.0');
+
+program
+  .command('generate')
+  .description('Generate a commit message from changes')
+  .option('-s, --staged', 'Use only staged changes', false)
+  .action(async options => {
+    await generateCommand(options);
+  });
+
+program
+  .command('summary')
+  .description('Generate a summary for Pull Request')
+  .option('-t, --target <branch>', 'Target branch to compare against', 'main')
+  .action(async options => {
+    await branchSummaryCommand(options.target);
+  });
+
+if (!process.argv.slice(2).length) {
+  generateCommand({ staged: false });
+} else {
+  program.parse();
+}
