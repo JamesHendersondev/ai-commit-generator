@@ -41,13 +41,17 @@ export class RefinementUI {
   }
 
   private displayPreview(result: CommitResult): void {
-    console.log(chalk.green('\n═══════════ Commit Preview ═══════════'));
+    console.log(chalk.green('\n═════════════ COMMIT PREVIEW ═════════════'));
+    console.log(chalk.cyan('TITLE:'));
     console.log(chalk.white.bold(result.title));
+
+    console.log(chalk.cyan('\nDESCRIPTION:'));
     if (result.description && result.description.trim()) {
-      console.log(chalk.dim('──────────────────────────────────────'));
       console.log(chalk.white(result.description));
+    } else {
+      console.log(chalk.red('[No description generated]'));
     }
-    console.log(chalk.green('══════════════════════════════════════\n'));
+    console.log(chalk.green('══════════════════════════════════════════\n'));
   }
 
   private async editManually(result: CommitResult): Promise<CommitResult> {
