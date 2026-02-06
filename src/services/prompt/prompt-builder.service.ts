@@ -72,7 +72,7 @@ ${projectOutline.content}
 - Change Pattern: ${analysis.changePattern || 'Mixed modifications'}
 
 **Secondary Indicators:**
-- Breaking Changes Detected: ${analysis.hasBreaking ? 'Yes' : 'No'}
+- Breaking Changes Detected: ${analysis.isBreaking ? 'Yes' : 'No'}
 - Test Modifications: ${analysis.hasTests ? 'Yes' : 'No'}
 - Documentation Updates: ${analysis.hasDocs ? 'Yes' : 'No'}
 

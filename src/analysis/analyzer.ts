@@ -6,12 +6,22 @@ export class SemanticAnalyzer {
 
   analyze(context: GitChangesContext): SemanticAnalysis {
     const breaking = this.breakingDetector.detect(context);
+    const files = Object.keys(context.fileTree);
 
     return {
       detectedScopes: this.detectScopes(context),
       primaryType: this.detectPrimaryType(context),
       isBreaking: breaking.isBreaking,
       breakingReason: breaking.reason,
+      confidence: 'high',
+      changePattern:
+        files.length > 3 ? 'Multiple file updates' : 'Focused modification',
+      hasTests: files.some(
+        f =>
+          f.includes('.test.') || f.includes('.spec.') || f.startsWith('test/')
+      ),
+      hasDocs: files.some(f => f.endsWith('.md') || f.startsWith('docs/')),
+      notes: `Analyzed ${files.length} files across ${context.workingBranch} branch.`,
     };
   }
 
