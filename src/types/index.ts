@@ -1,7 +1,7 @@
 export type AIProvider = 'google' | 'ollama';
 
 export interface GoogleAIConfig {
-  apiKey: string;
+  apiKeys: string[];
   model: string;
 }
 

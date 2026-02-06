@@ -1,5 +1,5 @@
 import { GitChangesContext, SemanticAnalysis } from '@/types';
-import { BreakingChangeDetector } from './advanced/breaking-change.ts';
+import { BreakingChangeDetector } from './advanced/breaking-change';
 
 export class SemanticAnalyzer {
   private breakingDetector = new BreakingChangeDetector();

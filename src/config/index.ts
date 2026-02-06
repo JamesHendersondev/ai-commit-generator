@@ -92,8 +92,8 @@ export class ConfigManager {
         },
         google: override.llm?.google
           ? {
-              ...override.llm.google,
               apiKeys: override.llm.google.apiKeys || [],
+              model: override.llm.google.model || 'gemini-2.0-flash',
             }
           : base.llm.google,
       },
