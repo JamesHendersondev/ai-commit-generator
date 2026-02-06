@@ -80,6 +80,7 @@ export interface GitChangesContext {
   fileTree: Record<string, GitChangeType>;
   changesContent: Record<string, { type: GitChangeType; diff: string }>;
   workingBranch: string;
+  branchType?: string;
 }
 
 export interface PromptContext {
@@ -102,6 +103,11 @@ export interface SemanticAnalysis {
   primaryType: string;
   isBreaking: boolean;
   breakingReason?: string;
+  confidence?: 'high' | 'medium' | 'low';
+  changePattern?: string;
+  hasTests?: boolean;
+  hasDocs?: boolean;
+  notes?: string;
 }
 
 export interface BranchSummary {
