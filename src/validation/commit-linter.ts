@@ -13,8 +13,14 @@ export class CommitLinter {
       );
     }
 
-    if (commit.title.length > 72) {
-      errors.push(`Title is too long (${commit.title.length} chars). Max 72.`);
+    if (commit.title.length > 50) {
+      errors.push(
+        `Title is too long (${commit.title.length} chars). Max 50 per strict rules.`
+      );
+    }
+
+    if (commit.title.includes('\n')) {
+      errors.push('Title must not contain newline characters.');
     }
 
     if (commit.title.endsWith('.')) {
@@ -26,6 +32,14 @@ export class CommitLinter {
       commit.title[0] !== commit.title[0].toLowerCase()
     ) {
       errors.push('Title should start with lowercase.');
+    }
+
+    if (commit.description) {
+      const lines = commit.description.split('\n');
+      const longLines = lines.some(line => line.length > 72);
+      if (longLines) {
+        errors.push('Description lines must be wrapped at 72 characters.');
+      }
     }
 
     return errors;
