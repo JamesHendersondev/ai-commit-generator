@@ -30,52 +30,43 @@ export class GoogleAIService extends BaseAIService {
 
         const result = await client.models.generateContent({
           model: this.modelName,
-          contents: [
-            {
-              role: 'user',
-              parts: [{ text: options.userPrompt }],
-            },
-          ],
+          contents: [{ role: 'user', parts: [{ text: options.userPrompt }] }],
           config: {
             responseMimeType: 'application/json',
-            systemInstruction: {
-              parts: [{ text: options.systemPrompt }],
-            },
+            systemInstruction: { parts: [{ text: options.systemPrompt }] },
           },
         });
 
         const text = result?.text;
+        if (!text) throw new Error('No response text received');
 
-        if (!text) {
-          throw new Error('No response text received from Google AI');
-        }
+        const parsed = this.parseJSONResponse(text);
 
-        return this.parseJSONResponse(text);
+        const usage = result.usageMetadata;
+        parsed.metadata = {
+          tokens: {
+            input: usage?.promptTokenCount || 0,
+            output: usage?.candidatesTokenCount || 0,
+            total: usage?.totalTokenCount || 0,
+          },
+          contextUsed: options.userPrompt.includes(
+            'PROJECT ARCHITECTURAL CONTEXT'
+          ),
+        };
+
+        return parsed;
       } catch (error) {
         attempts++;
         const errorMessage =
           error instanceof Error ? error.message : 'Unknown error';
-
-        if (
-          errorMessage.includes('429') ||
-          errorMessage.includes('quota') ||
-          errorMessage.includes('API_KEY_INVALID')
-        ) {
-          const currentKey = this.rotationManager.getCurrentKey();
-          this.rotationManager.markFailed(currentKey);
+        if (errorMessage.includes('429') || errorMessage.includes('quota')) {
+          this.rotationManager.markFailed(this.rotationManager.getCurrentKey());
           continue;
         }
-
-        if (attempts >= maxAttempts) {
-          throw new Error(
-            `Google AI Error after ${attempts} attempts: ${errorMessage}`
-          );
-        }
+        if (attempts >= maxAttempts)
+          throw new Error(`Google AI Error: ${errorMessage}`);
       }
     }
-
-    throw new Error(
-      'Failed to generate commit message: All API keys exhausted or rate limited.'
-    );
+    throw new Error('All API keys exhausted.');
   }
 }

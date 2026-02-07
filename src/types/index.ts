@@ -34,6 +34,14 @@ export interface AppConfig {
 export interface CommitMessageResponse {
   title: string;
   description: string;
+  metadata?: {
+    tokens: {
+      input: number;
+      output: number;
+      total: number;
+    };
+    contextUsed: boolean;
+  };
 }
 
 export interface CommitResult extends CommitMessageResponse {

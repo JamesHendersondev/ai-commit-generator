@@ -4,7 +4,8 @@ import yaml from 'js-yaml';
 import dotenv from 'dotenv';
 import { AppConfig } from '@/types';
 
-dotenv.config();
+const toolRoot = path.join(__dirname, '../../');
+dotenv.config({ path: path.join(toolRoot, '.env') });
 
 const DEFAULT_CONFIG: AppConfig = {
   llm: {
@@ -28,15 +29,15 @@ export class ConfigManager {
   }
 
   private loadConfig(): AppConfig {
-    const configPath = path.join(process.cwd(), 'ai-commit-config.yaml');
+    const projectConfigPath = path.join(process.cwd(), 'ai-commit-config.yaml');
     let fileConfig: Partial<AppConfig> = {};
 
-    if (fs.existsSync(configPath)) {
+    if (fs.existsSync(projectConfigPath)) {
       try {
-        const fileContents = fs.readFileSync(configPath, 'utf8');
+        const fileContents = fs.readFileSync(projectConfigPath, 'utf8');
         fileConfig = yaml.load(fileContents) as Partial<AppConfig>;
       } catch (error) {
-        console.warn('Failed to parse config file, using defaults.');
+        console.warn('Failed to parse project config file, using defaults.');
       }
     }
 
@@ -55,7 +56,6 @@ export class ConfigManager {
       mergedConfig.llm.ollama.baseUrl = process.env.OLLAMA_BASE_URL;
     }
 
-    // Support up to 10 Google API Keys
     const googleKeys: string[] = [];
     if (process.env.GOOGLE_API_KEY) googleKeys.push(process.env.GOOGLE_API_KEY);
 
@@ -66,7 +66,7 @@ export class ConfigManager {
 
     if (googleKeys.length > 0) {
       mergedConfig.llm.google = {
-        apiKeys: [...new Set(googleKeys)], // Remove duplicates
+        apiKeys: [...new Set(googleKeys)],
         model: process.env.GOOGLE_MODEL || 'gemini-2.0-flash',
       };
     }
@@ -91,7 +91,7 @@ export class ConfigManager {
         google: override.llm?.google
           ? {
               apiKeys: override.llm.google.apiKeys || [],
-              model: override.llm.google.model || 'gemini-2.5-flash-lite',
+              model: override.llm.google.model || 'gemini-2.0-flash',
             }
           : base.llm.google,
       },

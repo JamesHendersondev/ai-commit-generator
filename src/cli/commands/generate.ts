@@ -103,6 +103,21 @@ export async function generateCommand(options: {
             ? `${aiResponse.title}\n\n${aiResponse.description}`
             : aiResponse.title,
         };
+
+        if (currentResult.metadata) {
+          const { tokens, contextUsed } = currentResult.metadata;
+          const contextStatus = contextUsed
+            ? chalk.green('Used (.local/projectOutlineGitCommit.md)')
+            : chalk.yellow('Not used (file missing)');
+
+          console.log(chalk.dim(`\n📊 AI Stats:`));
+          console.log(
+            chalk.dim(
+              `   Tokens: ${tokens.total} (In: ${tokens.input} | Out: ${tokens.output})`
+            )
+          );
+          console.log(chalk.dim(`   Project Context: ${contextStatus}`));
+        }
       }
 
       currentResult = await pluginManager.runPostGenerate(currentResult);

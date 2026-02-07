@@ -23,28 +23,31 @@ export class OllamaAIService extends BaseAIService {
       const response = await this.client.chat({
         model: this.modelName,
         messages: [
-          {
-            role: 'system',
-            content: options.systemPrompt,
-          },
-          {
-            role: 'user',
-            content: options.userPrompt,
-          },
+          { role: 'system', content: options.systemPrompt },
+          { role: 'user', content: options.userPrompt },
         ],
         format: 'json',
         stream: false,
       });
 
-      return this.parseJSONResponse(response.message.content);
+      const parsed = this.parseJSONResponse(response.message.content);
+
+      parsed.metadata = {
+        tokens: {
+          input: response.prompt_eval_count || 0,
+          output: response.eval_count || 0,
+          total: (response.prompt_eval_count || 0) + (response.eval_count || 0),
+        },
+        contextUsed: options.userPrompt.includes(
+          'PROJECT ARCHITECTURAL CONTEXT'
+        ),
+      };
+
+      return parsed;
     } catch (error) {
-      if (error instanceof Error) {
-        throw new Error(
-          `Ollama Error: ${error.message}\n` +
-            `Make sure Ollama is running and model '${this.modelName}' is installed.`
-        );
-      }
-      throw error;
+      throw new Error(
+        `Ollama Error: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 }
