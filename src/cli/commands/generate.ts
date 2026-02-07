@@ -69,6 +69,7 @@ export async function generateCommand(options: {
 
   const projectOutline = await projectManager.loadProjectOutline();
   const analysis = semanticAnalyzer.analyze(changesContext);
+  const recentCommits = await gitOps.getRecentCommits(10);
 
   if (analysis.isBreaking) {
     console.log(chalk.red('⚠ BREAKING CHANGE DETECTED'));
@@ -88,7 +89,8 @@ export async function generateCommand(options: {
           changesContext,
           userInstruction || options.message || null,
           projectOutline,
-          analysis
+          analysis,
+          recentCommits
         );
 
         const aiService = AIServiceFactory.create(config.llm);

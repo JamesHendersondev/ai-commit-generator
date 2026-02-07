@@ -13,7 +13,7 @@ export class GitOperationsService {
     try {
       const { stdout } = await execFileAsync(command, args, {
         cwd: this.workingDirectory,
-        maxBuffer: 1024 * 1024 * 10,
+        maxBuffer: 1024 * 1024 * 50,
       });
       return stdout.trim();
     } catch (error) {
@@ -40,12 +40,28 @@ export class GitOperationsService {
     return this.executeCommand('git', ['diff', ...args]);
   }
 
+  async getRecentCommits(limit: number = 10): Promise<string> {
+    try {
+      return await this.executeCommand('git', [
+        'log',
+        `-${limit}`,
+        '--pretty=format:%s%n%b%n---',
+      ]);
+    } catch {
+      return '';
+    }
+  }
+
   async commit(message: string): Promise<void> {
     await this.executeCommand('git', ['commit', '-m', message]);
   }
 
   async getProjectContext(): Promise<string | null> {
-    const filePath = join(this.workingDirectory, '.local', 'projectCommit.md');
+    const filePath = join(
+      this.workingDirectory,
+      '.local',
+      'projectOutlineGitCommit.md'
+    );
     try {
       await access(filePath, constants.R_OK);
       const content = await readFile(filePath, 'utf-8');

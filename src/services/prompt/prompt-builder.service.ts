@@ -11,14 +11,16 @@ export class PromptBuilderService {
     context: GitChangesContext,
     userMessage: string | null,
     projectOutline: ProjectOutline,
-    analysis: SemanticAnalysis
+    analysis: SemanticAnalysis,
+    recentCommits: string
   ): PromptContext {
     const systemPrompt = SYSTEM_PROMPT_TEMPLATE;
     const userPrompt = this.buildUserPrompt(
       context,
       userMessage,
       projectOutline,
-      analysis
+      analysis,
+      recentCommits
     );
 
     return {
@@ -31,7 +33,8 @@ export class PromptBuilderService {
     context: GitChangesContext,
     userMessage: string | null,
     projectOutline: ProjectOutline,
-    analysis: SemanticAnalysis
+    analysis: SemanticAnalysis,
+    recentCommits: string
   ): string {
     const messagePart = userMessage
       ? `## USER OVERRIDE INSTRUCTION (HIGHEST PRIORITY)
@@ -62,6 +65,17 @@ ${projectOutline.content}
 3. Reference existing patterns when applicable
 4. Consider project conventions for commit granularity
 
+`
+      : '';
+
+    const historyPart = recentCommits
+      ? `## RECENT COMMIT HISTORY (STYLE REFERENCE)
+${recentCommits}
+
+**HISTORY USAGE RULES:**
+1. Mimic the existing style and tone
+2. Use similar scope naming conventions
+3. Maintain consistency in description detail level
 `
       : '';
 
@@ -101,8 +115,8 @@ Branch Pattern: ${context.branchType || 'Not categorized'}
 `;
 
     const changesPart = `## DETAILED CHANGES ANALYSIS
-\`\`\`json
-${JSON.stringify(context.changesContent, null, 2)}
+\`\`\`diff
+${this.formatFullDiff(context.changesContent)}
 \`\`\`
 
 **CHANGE INTERPRETATION GUIDELINES:**
@@ -127,7 +141,7 @@ ${JSON.stringify(context.changesContent, null, 2)}
    - Detect security-related modifications
 `;
 
-    return `${messagePart}${projectPart}${analysisPart}${branchPart}${changesPart}
+    return `${messagePart}${projectPart}${historyPart}${analysisPart}${branchPart}${changesPart}
 
 ## GENERATION INSTRUCTIONS (FINAL)
 
@@ -174,5 +188,13 @@ ${JSON.stringify(context.changesContent, null, 2)}
 \`\`\`
 
 **REMEMBER**: You are generating programmatic output, not creative writing. Precision over eloquence. Conciseness over completeness within description limits.`;
+  }
+
+  private formatFullDiff(
+    changes: Record<string, { type: string; diff: string }>
+  ): string {
+    return Object.entries(changes)
+      .map(([file, change]) => `File: ${file} (${change.type})\n${change.diff}`)
+      .join('\n\n');
   }
 }
