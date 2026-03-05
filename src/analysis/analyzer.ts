@@ -1,18 +1,12 @@
 import { GitChangesContext, SemanticAnalysis } from '@/types';
-import { BreakingChangeDetector } from './advanced/breaking-change';
 
 export class SemanticAnalyzer {
-  private breakingDetector = new BreakingChangeDetector();
-
   analyze(context: GitChangesContext): SemanticAnalysis {
-    const breaking = this.breakingDetector.detect(context);
     const files = Object.keys(context.fileTree);
 
     return {
       detectedScopes: this.detectScopes(context),
       primaryType: this.detectPrimaryType(context),
-      isBreaking: breaking.isBreaking,
-      breakingReason: breaking.reason,
       confidence: 'high',
       changePattern:
         files.length > 3 ? 'Multiple file updates' : 'Focused modification',
@@ -33,11 +27,7 @@ export class SemanticAnalyzer {
       const parts = file.split('/');
 
       if (parts.length > 1) {
-        if (parts[0] === 'src') {
-          if (parts.length > 2) {
-            scopes.add(parts[1]);
-          }
-        } else if (parts[0] === 'packages') {
+        if (parts[0] === 'src' || parts[0] === 'packages') {
           if (parts.length > 2) {
             scopes.add(parts[1]);
           }

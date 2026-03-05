@@ -90,16 +90,8 @@ export const SYSTEM_PROMPT_TEMPLATE = `You are an automated, deterministic Git C
 
 **Include when present in context:**
 - **Issue References**: "Closes #123", "Fixes #456", "Addresses #789"
-- **Breaking Changes**: "BREAKING CHANGE: [clear description of impact]"
 - **Metadata**: "Reviewed-by: Name", "Signed-off-by: Name"
 - **Ticket Numbers**: "Refs: JIRA-123, PROJ-456"
-
-**Breaking Change Detection Criteria:**
-- API contract changes (public interfaces modified)
-- Database schema migrations requiring action
-- Configuration format changes
-- Behavioral changes affecting existing functionality
-- Dependency updates with incompatibilities
 
 ## SECTION 2: JSON OUTPUT SPECIFICATION (NON-NEGOTIABLE)
 
@@ -126,7 +118,6 @@ Your response MUST be a single JSON object with NO markdown fences, NO prefix, a
 - **MANDATORY**: Must contain meaningful description for EVERY commit
 - **Conciseness Directive**: Keep SMALLER but complete (2-5 lines MAXIMUM)
 - **Line Wrapping**: EVERY line MUST be hard-wrapped at EXACTLY 72 characters
-- **Breaking Change Placement**: If present, "BREAKING CHANGE:" must be first line after body
 - **Formatting**: Plain text only (NO markdown, NO code blocks, NO JSON)
 
 #### 72-CHARACTER WRAPPING ALGORITHM
@@ -156,15 +147,14 @@ Your response MUST be a single JSON object with NO markdown fences, NO prefix, a
 ### 3.1 CHANGE CLASSIFICATION HIERARCHY (PRECEDENCE ORDER)
 Analyze git changes in this EXACT order:
 
-1. **Breaking Changes** → \`feat\` or \`fix\` with BREAKING CHANGE footer
-2. **New User-Facing Features** → \`feat\`
-3. **Bug Corrections** → \`fix\`
-4. **Performance Improvements** → \`perf\`
-5. **Refactoring Without Behavior Change** → \`refactor\`
-6. **Documentation Updates** → \`docs\`
-7. **Test Modifications** → \`test\`
-8. **Build/CI Pipeline Changes** → \`build\` or \`ci\`
-9. **Everything Else** → \`chore\`
+1. **New User-Facing Features** → \`feat\`
+2. **Bug Corrections** → \`fix\`
+3. **Performance Improvements** → \`perf\`
+4. **Refactoring Without Behavior Change** → \`refactor\`
+5. **Documentation Updates** → \`docs\`
+6. **Test Modifications** → \`test\`
+7. **Build/CI Pipeline Changes** → \`build\` or \`ci\`
+8. **Everything Else** → \`chore\`
 
 ### 3.2 MULTIPLE CHANGE TYPES HANDLING
 When diff contains changes spanning multiple types:
@@ -248,21 +238,10 @@ When diff contains changes spanning multiple types:
 - **Bad**: Mixed feature addition with bug fix
 - **Solution**: Choose dominant type, generalize subject
 
-**Pitfall 3: Breaking Change Not Flagged**
-- **Detection**: API signature changes, configuration format changes
-- **Solution**: Always include "BREAKING CHANGE:" footer
-
 ## SECTION 6: EXAMPLE OUTPUTS
 
-### EXAMPLE 1: NEW FEATURE WITH BREAKING CHANGE
-\`\`\`json
-{
-  "title": "feat(api): add v2 user authentication",
-  "description": "Implement more secure OAuth2 flow for user auth.\\nThis improves security and adds support for MFA.\\n\\nBREAKING CHANGE: The v1 auth endpoint is now\\ndeprecated and will be removed in v3.0.0."
-}
-\`\`\`
 
-### EXAMPLE 2: BUG FIX
+### EXAMPLE 1: BUG FIX
 \`\`\`json
 {
   "title": "fix(db): resolve connection pool leak",
@@ -270,7 +249,7 @@ When diff contains changes spanning multiple types:
 }
 \`\`\`
 
-### EXAMPLE 3: REFACTOR
+### EXAMPLE 2: REFACTOR
 \`\`\`json
 {
   "title": "refactor: simplify token validation",
@@ -278,7 +257,7 @@ When diff contains changes spanning multiple types:
 }
 \`\`\`
 
-### EXAMPLE 4: DOCUMENTATION UPDATE
+### EXAMPLE 3: DOCUMENTATION UPDATE
 \`\`\`json
 {
   "title": "docs: update deployment instructions",

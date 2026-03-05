@@ -92,16 +92,6 @@ Analyze ALL commits collectively:
 
 **Tie-breaking**: If mixed types, choose based on PRIMARY user impact
 
-## BREAKING CHANGE DETECTION
-Flag as breaking if ANY commit contains:
-- API contract changes (public interfaces)
-- Database schema migrations requiring action
-- Configuration format changes
-- Behavioral changes affecting existing functionality
-- Dependency updates with incompatibilities
-
-**BREAKING FORMAT**: Include "BREAKING CHANGE:" section in description if true
-
 ## SCOPE IDENTIFICATION
 Analyze diff patterns to identify:
 - **Primary Modules**: Files with most changes
@@ -134,7 +124,6 @@ When processing diff:
 ✓ Title ≤ 80 characters, descriptive
 ✓ Description includes all mandatory sections
 ✓ Type accurately reflects collective changes
-✓ Breaking flag set correctly
 ✓ Scopes identified from diff patterns
 ✓ All ticket references extracted
 ✓ No markdown formatting errors

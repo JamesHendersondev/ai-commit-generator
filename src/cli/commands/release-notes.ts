@@ -80,7 +80,6 @@ export async function releaseNotesCommand() {
 - Tutorial additions
 
 ### 4. Upgrade Instructions (if needed)
-- Breaking changes requiring action
 - Migration steps
 - Deprecation notices
 
@@ -116,14 +115,6 @@ export async function releaseNotesCommand() {
 - **Include metrics**: "3x faster", "50% reduction"
 - **Be specific but concise**: 1-2 lines per item
 
-### Breaking Change Communication
-**REQUIRED ELEMENTS:**
-1. Clear "Breaking Changes" section
-2. What changed (briefly)
-3. Why it changed (rationale)
-4. How to migrate (steps)
-5. Timeline for support
-
 ### Omission Criteria
 **EXCLUDE FROM RELEASE NOTES:**
 - Internal refactoring with no user impact
@@ -144,7 +135,6 @@ export async function releaseNotesCommand() {
 ✓ Executive summary present (2-3 sentences)
 ✓ All changes categorized correctly
 ✓ Technical commits translated to user benefits
-✓ Breaking changes clearly communicated
 ✓ Language is active, benefit-focused
 ✓ No internal/technical details in user sections
 ✓ Markdown formatting correct

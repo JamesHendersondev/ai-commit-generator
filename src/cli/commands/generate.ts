@@ -71,12 +71,6 @@ export async function generateCommand(options: {
   const analysis = semanticAnalyzer.analyze(changesContext);
   const recentCommits = await gitOps.getRecentCommits(10);
 
-  if (analysis.isBreaking) {
-    console.log(chalk.red('⚠ BREAKING CHANGE DETECTED'));
-    if (analysis.breakingReason)
-      console.log(chalk.red(`  Reason: ${analysis.breakingReason}`));
-  }
-
   let userInstruction: string | null = null;
   let currentResult: CommitResult | null = null;
 

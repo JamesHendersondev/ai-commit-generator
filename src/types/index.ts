@@ -109,7 +109,6 @@ export interface ProjectOutline {
 export interface SemanticAnalysis {
   detectedScopes: string[];
   primaryType: string;
-  isBreaking: boolean;
   breakingReason?: string;
   confidence?: 'high' | 'medium' | 'low';
   changePattern?: string;
