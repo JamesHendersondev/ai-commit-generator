@@ -3,6 +3,10 @@ import { GitOperationsService } from '@/services/git/git-operations.service';
 export class BranchAnalyzer {
   constructor(private gitOps: GitOperationsService) {}
 
+  async getCurrentBranch(): Promise<string> {
+    return await this.gitOps.getCurrentBranch();
+  }
+
   async getBranchDiff(targetBranch: string): Promise<string> {
     try {
       return await this.gitOps.executeCommand('git', [
@@ -19,7 +23,25 @@ export class BranchAnalyzer {
       return await this.gitOps.executeCommand('git', [
         'log',
         `${targetBranch}..HEAD`,
-        '--pretty=format:%h - %s',
+        '--pretty=format:%h - %s%n%b',
+      ]);
+    } catch (error) {
+      return '';
+    }
+  }
+
+  async getRecentMerges(
+    targetBranch: string,
+    limit: number = 5
+  ): Promise<string> {
+    try {
+      return await this.gitOps.executeCommand('git', [
+        'log',
+        targetBranch,
+        '--merges',
+        `-n`,
+        `${limit}`,
+        '--pretty=fuller',
       ]);
     } catch (error) {
       return '';
