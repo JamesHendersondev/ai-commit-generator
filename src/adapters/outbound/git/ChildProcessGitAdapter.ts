@@ -19,7 +19,7 @@ export class ChildProcessGitAdapter implements GitRepositoryPort {
       return stdout.trim();
     } catch (error) {
       if (error instanceof Error) {
-        throw new Error(Git command failed: );
+        throw new Error(`Git command failed: ${error.message}`);
       }
       throw error;
     }

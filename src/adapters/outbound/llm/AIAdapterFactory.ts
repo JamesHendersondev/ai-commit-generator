@@ -19,7 +19,7 @@ export class AIAdapterFactory {
         return new OllamaAIAdapter(config.ollama);
 
       default:
-        throw new Error(Unsupported AI provider: \);
+        throw new Error(`Unsupported AI provider: ${config.provider}`);
     }
   }
 }

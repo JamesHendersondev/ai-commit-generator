@@ -140,7 +140,7 @@ export class GitDiffService {
           const filter = type === 'renamed' ? 'R' : 'C';
           return await this.gitOps.getDiff([
             '--cached',
-            --diff-filter=\,
+            `--diff-filter=${filter}`,
             extractedFileName,
           ]);
         }

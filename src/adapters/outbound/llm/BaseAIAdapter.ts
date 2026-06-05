@@ -23,7 +23,7 @@ export abstract class BaseAIAdapter implements LLMProviderPort {
       parsed = JSON.parse(rawResponse);
     } catch (error) {
       throw new Error(
-        Failed to parse AI response as JSON. Response: \...
+        `Failed to parse AI response as JSON. Response: ${rawResponse.substring(0, 100)}...`
       );
     }
 

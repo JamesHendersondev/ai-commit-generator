@@ -64,14 +64,14 @@ export async function generateCommand(options: {
         if (analysis.isBreaking) {
           console.log(chalk.red('⚠ BREAKING CHANGE DETECTED'));
           if (analysis.breakingReason) {
-            console.log(chalk.red(  Reason: \));
+            console.log(chalk.red(`  Reason: ${analysis.breakingReason}`));
           }
         }
 
         currentResult = {
           ...response,
           fullMessage: response.description
-            ? \\n\n\
+            ? `${response.title}\n\n${response.description}`
             : response.title,
         };
       }
@@ -81,7 +81,7 @@ export async function generateCommand(options: {
       const lintErrors = linter.validate(currentResult);
       if (lintErrors.length > 0) {
         console.log(chalk.yellow('\n⚠ Validation Warnings:'));
-        lintErrors.forEach(err => console.log(chalk.yellow(  - \)));
+        lintErrors.forEach(err => console.log(chalk.yellow(`  - ${err}`)));
         console.log('');
       }
 

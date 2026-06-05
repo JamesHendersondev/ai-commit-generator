@@ -40,8 +40,8 @@ export class OllamaAIAdapter extends BaseAIAdapter {
     } catch (error) {
       if (error instanceof Error) {
         throw new Error(
-          Ollama Error: \\n +
-            Make sure Ollama is running and model '\' is installed.
+          `Ollama Error: ${error.message}\n` +
+            `Make sure Ollama is running and model '${this.modelName}' is installed.`
         );
       }
       throw error;

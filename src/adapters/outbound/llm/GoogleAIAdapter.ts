@@ -68,7 +68,7 @@ export class GoogleAIAdapter extends BaseAIAdapter {
 
         if (attempts >= maxAttempts) {
           throw new Error(
-            Google AI Error after \ attempts: \
+            `Google AI Error after ${attempts} attempts: ${errorMessage}`
           );
         }
       }
