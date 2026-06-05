@@ -30,11 +30,24 @@ export class GenerateCommitUseCase {
     const changesContext = await this.gitDiffService.getChangesContext();
     const analysis = this.semanticAnalyzer.analyze(changesContext);
 
+    let recentCommits = '';
+    try {
+      recentCommits = await this.gitRepo.executeCommand('git', [
+        'log',
+        '-n',
+        '5',
+        '--pretty=format:%h - %s',
+      ]);
+    } catch {
+      recentCommits = '';
+    }
+
     const promptContext = this.promptBuilder.buildPromptContext(
       changesContext,
       options.userMessage || null,
       options.projectOutline,
-      analysis
+      analysis,
+      recentCommits
     );
 
     const response = await this.llmProvider.generateCommitMessage({

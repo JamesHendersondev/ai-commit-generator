@@ -1,48 +1,37 @@
 import chalk from 'chalk';
-import { ConfigManager } from '@/config';
-import { GitOperationsService } from '@/services/git/git-operations.service';
+import { ConfigManagerAdapter } from '@/adapters/outbound/config/ConfigManagerAdapter';
+import { ChildProcessGitAdapter } from '@/adapters/outbound/git/ChildProcessGitAdapter';
 import { BranchAnalyzer } from '@/branch/analyzer';
-import { AIServiceFactory } from '@/services/ai/ai-factory.service';
+import { AIAdapterFactory } from '@/adapters/outbound/llm/AIAdapterFactory';
 
 export async function branchSummaryCommand(targetBranch: string = 'main') {
-  const configManager = new ConfigManager();
-  const config = configManager.getConfig();
-  const gitOps = new GitOperationsService(process.cwd());
-  const analyzer = new BranchAnalyzer(gitOps);
+  const configRepo = new ConfigManagerAdapter();
+  const config = configRepo.getConfig();
+  const gitRepo = new ChildProcessGitAdapter(process.cwd());
+  const analyzer = new BranchAnalyzer(gitRepo);
 
   console.log(chalk.blue(`ℹ Analyzing branch against '${targetBranch}'...`));
 
   try {
-    const currentBranch = await analyzer.getCurrentBranch();
     const diff = await analyzer.getBranchDiff(targetBranch);
     const commits = await analyzer.getCommitsInBranch(targetBranch);
-    const recentMerges = await analyzer.getRecentMerges(targetBranch, 5);
 
     if (!diff.trim()) {
-      console.log(
-        chalk.yellow(
-          `No differences found between current branch and ${targetBranch}.`
-        )
-      );
+      console.log(chalk.yellow('No differences found between branches.'));
       return;
     }
 
     console.log(chalk.blue('ℹ Generating Pull Request summary...'));
 
-    const aiService = AIServiceFactory.create(config.llm);
+    const aiService = AIAdapterFactory.create(config.llm);
 
-    const systemPrompt = `You are an expert software engineer analyzing git commits and diffs to produce a highly concise, technically accurate PR summary in strict JSON format.
+    const systemPrompt = `You are an expert software engineer specializing in pull request analysis and summarization. Your task is to analyze git commits and diff content to produce a comprehensive, technically accurate PR summary.
 
-## STRATEGIC PRIORITY: INTENT OVER VOLUME
-The "Type" and "Title" must reflect the primary intent of the CURRENT BRANCH name, even if the diff is dominated by merged-in refactors or dependencies.
-- If the branch is feat/..., the type should be feat.
-- If the diff contains a large refactor that was merged into a feature branch, describe the refactor in "Key Changes", but keep the Title and Type focused on the Feature.
-
-## OUTPUT FORMAT
+## OUTPUT FORMAT (STRICT JSON)
 \`\`\`json
 {
   "title": "Concise PR Title (max 80 chars)",
-  "description": "Short, punchy PR description with sections (markdown)",
+  "description": "Detailed PR description with sections",
   "type": "feat|fix|refactor|docs|style|perf|test|build|ci|chore",
   "breaking": true|false,
   "scope": ["module1", "module2"],
@@ -50,77 +39,136 @@ The "Type" and "Title" must reflect the primary intent of the CURRENT BRANCH nam
 }
 \`\`\`
 
-## TITLE RULES
-- Max 80 chars, format: [Type]: Brief description
-- The Type must align with the branch intent. If the branch is feat/control-plane, do not title it refactor: just because a refactor was merged in.
+## PR TITLE GENERATION RULES
+- **Length**: Maximum 80 characters
+- **Format**: [Type] Brief description of primary change
+- **Examples**:
+  - "feat: Add user profile management"
+  - "fix: Resolve authentication race condition"
+  - "refactor: Simplify data layer architecture"
+- **No Jira/Ticket numbers** in title
 
-## DESCRIPTION STRUCTURE & CONDITIONAL SECTIONS
-Create markdown with the following sections.
-CRITICAL RULE: IF A SECTION HAS NO RELEVANT DATA, OMIT THE SECTION ENTIRELY. Do NOT write "None". Just leave the heading out.
+## PR DESCRIPTION STRUCTURE (MANDATORY SECTIONS)
+Create markdown with these sections IN ORDER:
 
-### 1. Overview (Always included)
-- Maximum 2 short sentences.
-- State the primary business/technical value.
+### 1. Overview
+- 2-3 sentence high-level summary
+- Business/user impact statement
+- Primary technical approach
 
-### 2. Key Changes (Always included)
-- 3-5 concise bullet points.
-- Group by feature/module, NOT by file.
-- DO NOT use long file paths.
-- Keep descriptions to a single line per bullet.
+### 2. Changes Made
+- Bulleted list of specific modifications
+- Group by module/component
+- Reference specific files when important
+- Use \`inline code\` for technical terms
 
-### 3. Testing (ONLY if tests are in the diff)
-- Mention specific test files/suites added or modified.
-- DO NOT hallucinate manual testing. If tests aren't in the diff, omit this section completely.
+### 3. Testing Performed
+- List testing methodologies
+- Manual testing steps (if applicable)
+- Automated test coverage changes
 
-### 4. Reviewer Notes (ONLY if necessary)
-- Security implications, breaking changes, or complex logic requiring careful review.
-- Omit if this is a standard, straightforward PR.
+### 4. Notes for Reviewers
+- Critical sections needing attention
+- Known limitations or trade-offs
+- Architectural decisions requiring discussion
 
-### 5. Dependencies & Infra (ONLY if package files/configs changed)
-- List new/removed packages, DB migrations, or infra changes.
-- Omit completely if no package.json, go.mod, etc. were touched.
+### 5. Dependencies
+- New packages added/removed
+- Database migrations required
+- Configuration changes needed
 
-## CONCISENESS DIRECTIVES (STRICT)
-- Shorter is better.
-- Focus on WHAT changed and WHY, not the line-by-line HOW.
-- Never repeat yourself.
+## TYPE DETERMINATION LOGIC
+Analyze ALL commits collectively:
+- **feat**: Any new functionality reaching users
+- **fix**: Primary purpose is bug resolution
+- **refactor**: Structural changes without behavior change
+- **docs**: Only documentation updates
+- **style**: Only formatting/linting changes
+- **perf**: Performance-focused changes
+- **test**: Test-only modifications
+- **build**: Build system/dependency changes
+- **ci**: Pipeline/automation changes
+- **chore**: Maintenance/administrative tasks
 
-## TYPE DETERMINATION
-Analyze all commits collectively; choose based on primary user impact and branch intent.
+**Tie-breaking**: If mixed types, choose based on PRIMARY user impact
+
+## BREAKING CHANGE DETECTION
+Flag as breaking if ANY commit contains:
+- API contract changes (public interfaces)
+- Database schema migrations requiring action
+- Configuration format changes
+- Behavioral changes affecting existing functionality
+- Dependency updates with incompatibilities
+
+**BREAKING FORMAT**: Include "BREAKING CHANGE:" section in description if true
+
+## SCOPE IDENTIFICATION
+Analyze diff patterns to identify:
+- **Primary Modules**: Files with most changes
+- **Architectural Layers**: UI, API, Database, etc.
+- **Business Domains**: User, Auth, Payment, etc.
+
+## TICKET REFERENCE EXTRACTION
+Scan commits for patterns:
+- GitHub: #123, closes #456
+- Jira: PROJ-789, ABC-123
+- Linear: LIN-456
+- Include ALL references found
+
+## DIFF ANALYSIS PRIORITIES
+When processing diff:
+1. **File Additions/Deletions**: Most significant
+2. **API/Interface Changes**: Contract modifications
+3. **Core Logic Modifications**: Business rule changes
+4. **Configuration Changes**: Environment/behavior switches
+5. **Test Changes**: Coverage implications
+
+## CONCISENESS DIRECTIVES
+- Description should be COMPREHENSIVE but CONCISE
+- Avoid implementation details visible in code
+- Focus on WHY not HOW
+- Use bullet points over paragraphs
+- Keep sections scannable
 
 ## VALIDATION CHECKLIST
-✓ Title ≤ 80 chars
-✓ Empty sections are COMPLETELY REMOVED
-✓ No long file paths in text
-✓ Bullet points are 1 line max
-✓ Valid JSON, no markdown errors`;
+✓ Title ≤ 80 characters, descriptive
+✓ Description includes all mandatory sections
+✓ Type accurately reflects collective changes
+✓ Breaking flag set correctly
+✓ Scopes identified from diff patterns
+✓ All ticket references extracted
+✓ No markdown formatting errors
+✓ JSON structure perfect
 
-    const userPrompt = `## CONTEXT
-- Current Branch: ${currentBranch}
-- Target Branch: ${targetBranch}
+**EXAMPLE OUTPUT:**
+\`\`\`json
+{
+  "title": "feat: Implement passwordless authentication",
+  "description": "## Overview\\nAdd magic link authentication as alternative to passwords. Reduces friction for new users while maintaining security.\\n\\n## Changes Made\\n- Add /api/auth/magic-link endpoint\\n- Implement email service integration\\n- Update login UI with magic link option\\n- Add rate limiting for link generation\\n\\n## Testing Performed\\n- Unit tests for token generation (95% coverage)\\n- Integration tests for email flow\\n- Manual testing across 5 email providers\\n\\n## Notes for Reviewers\\n- Pay special attention to token expiration logic\\n- Rate limiting configured for 10 attempts/hour\\n\\n## Dependencies\\n- Added 'nodemailer' for email delivery\\n- No database migrations required\\n\\nCloses #2341, Related to AUTH-567",
+  "type": "feat",
+  "breaking": false,
+  "scope": ["auth", "email"],
+  "ticket_refs": ["#2341", "AUTH-567"]
+}
+\`\`\``;
 
-## TARGET BRANCH CONTEXT
-To give you context on what you are merging into, here are the recent merges in the target branch:
-${recentMerges ? recentMerges : 'No recent merges found.'}
-
-## COMMIT HISTORY TO SUMMARIZE
-Analyze these commits to understand the evolution of changes in the CURRENT branch:
+    const userPrompt = `## COMMIT HISTORY ANALYSIS
+Analyze these commits chronologically to understand evolution of changes:
 ${commits}
 
 ## DIFF ANALYSIS
-Focus on these key areas of the diff between the current branch and '${targetBranch}':
+Focus on these key areas of the diff:
 ${diff.substring(0, 8000)}
 
 ## ANALYSIS INSTRUCTIONS
-1. Look at the Current Branch Name (${currentBranch}) to determine the primary PR type.
-2. If the commit history shows a mix of feature work and large refactors, prioritize the feature work for the PR Title and Type.
-3. Summarize the merged refactors as a bullet point in "Key Changes", but do not let them define the PR's identity.
-4. Synthesize commits into a highly concise narrative.
-5. Omit any sections that do not have concrete evidence in the diff.
-6. Extract all issue/ticket references.
-7. Determine appropriate type based on collective impact and branch intent.
+1. **Synthesize** commits into coherent narrative
+2. **Identify** primary technical theme across all changes
+3. **Detect** any breaking changes or deprecations
+4. **Extract** all issue/ticket references
+5. **Determine** appropriate type based on collective impact
+6. **Note** any testing or documentation gaps
 
-Generate PR summary following ALL formatting rules in strict JSON.`;
+Generate PR summary following ALL formatting rules.`;
 
     const result = await aiService.generateCommitMessage({
       systemPrompt,

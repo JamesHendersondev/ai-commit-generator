@@ -1,10 +1,10 @@
-import { GitOperationsService } from '@/services/git/git-operations.service';
+import { GitRepositoryPort } from '@/ports/outbound/GitRepositoryPort';
 import { CommitHistoryEntry } from '@/types';
 
 export class GitHistoryService {
   private readonly SEP = '|||SEP|||';
 
-  constructor(private gitOps: GitOperationsService) {}
+  constructor(private gitOps: GitRepositoryPort) {}
 
   async getHistory(range?: string): Promise<CommitHistoryEntry[]> {
     const format = `%H${this.SEP}%an${this.SEP}%ad${this.SEP}%s${this.SEP}%b`;
@@ -16,7 +16,7 @@ export class GitHistoryService {
     const output = await this.gitOps.executeCommand('git', args);
     const lines = output.split('\n').filter(Boolean);
 
-    return lines.map(line => {
+    return lines.map((line: string) => {
       const parts = line.split(this.SEP);
       return {
         hash: parts[0] || '',

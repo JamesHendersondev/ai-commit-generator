@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import chalk from 'chalk';
-import { GitOperationsService } from '@/services/git/git-operations.service';
+import { ChildProcessGitAdapter } from '@/adapters/outbound/git/ChildProcessGitAdapter';
 import { GitHistoryService } from '@/git/history';
 
 export async function changelogCommand() {
-  const gitOps = new GitOperationsService(process.cwd());
-  const historyService = new GitHistoryService(gitOps);
+  const gitRepo = new ChildProcessGitAdapter(process.cwd());
+  const historyService = new GitHistoryService(gitRepo);
 
   console.log(chalk.blue('ℹ Generating changelog...'));
 

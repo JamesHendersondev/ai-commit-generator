@@ -1,16 +1,11 @@
-import { GitOperationsService } from '@/services/git/git-operations.service';
+import { GitRepositoryPort } from '@/ports/outbound/GitRepositoryPort';
 
 export class BranchAnalyzer {
-  constructor(private gitOps: GitOperationsService) {}
-
-  async getCurrentBranch(): Promise<string> {
-    return await this.gitOps.getCurrentBranch();
-  }
+  constructor(private gitOps: GitRepositoryPort) {}
 
   async getBranchDiff(targetBranch: string): Promise<string> {
     try {
-      return await this.gitOps.executeCommand('git', [
-        'diff',
+      return await this.gitOps.getDiff([
         `${targetBranch}...HEAD`,
       ]);
     } catch (error) {
@@ -23,25 +18,7 @@ export class BranchAnalyzer {
       return await this.gitOps.executeCommand('git', [
         'log',
         `${targetBranch}..HEAD`,
-        '--pretty=format:%h - %s%n%b',
-      ]);
-    } catch (error) {
-      return '';
-    }
-  }
-
-  async getRecentMerges(
-    targetBranch: string,
-    limit: number = 5
-  ): Promise<string> {
-    try {
-      return await this.gitOps.executeCommand('git', [
-        'log',
-        targetBranch,
-        '--merges',
-        `-n`,
-        `${limit}`,
-        '--pretty=fuller',
+        '--pretty=format:%h - %s',
       ]);
     } catch (error) {
       return '';
