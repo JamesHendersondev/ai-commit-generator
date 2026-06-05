@@ -26,8 +26,14 @@ export async function generateCommand(options: {
 
   const statusRaw = await gitRepo.getStatus();
   const lines = statusRaw.split('\n').filter(Boolean);
-  const hasStaged = lines.some(line => line.startsWith('A ') || line.startsWith('M ') || line.startsWith('D '));
-  const hasUnstaged = lines.some(line => line.startsWith(' M') || line.startsWith(' D') || line.startsWith('??'));
+  const hasStaged = lines.some(
+    line =>
+      line.startsWith('A ') || line.startsWith('M ') || line.startsWith('D ')
+  );
+  const hasUnstaged = lines.some(
+    line =>
+      line.startsWith(' M') || line.startsWith(' D') || line.startsWith('??')
+  );
 
   if (options.staged && !hasStaged) {
     console.log(chalk.yellow('No staged changes found.'));
@@ -85,7 +91,8 @@ export async function generateCommand(options: {
         console.log('');
       }
 
-      const { action, result: finalResult } = await refinementUI.refine(currentResult);
+      const { action, result: finalResult } =
+        await refinementUI.refine(currentResult);
 
       if (action === 'commit') {
         await gitRepo.commit(finalResult.fullMessage);

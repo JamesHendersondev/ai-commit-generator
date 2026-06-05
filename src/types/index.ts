@@ -107,6 +107,7 @@ export interface ProjectOutline {
 }
 
 export interface SemanticAnalysis {
+  isBreaking: any;
   detectedScopes: string[];
   primaryType: string;
   breakingReason?: string;
