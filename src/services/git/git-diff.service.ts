@@ -4,7 +4,7 @@ import {
   GitDiffContent,
   GitFileChange,
 } from '@/types';
-import { GitOperationsService } from './git-operations.service';
+import { GitRepositoryPort } from '@/ports/outbound/GitRepositoryPort';
 
 export class GitDiffService {
   private static readonly CHANGE_TYPE_PREFIXES: readonly GitChangeType[] = [
@@ -22,7 +22,7 @@ export class GitDiffService {
     'yarn.lock',
   ];
 
-  constructor(private gitOps: GitOperationsService) {}
+  constructor(private gitOps: GitRepositoryPort) {}
 
   async getChangesContext(): Promise<GitChangesContext> {
     await this.gitOps.stageAllChanges();
@@ -140,7 +140,7 @@ export class GitDiffService {
           const filter = type === 'renamed' ? 'R' : 'C';
           return await this.gitOps.getDiff([
             '--cached',
-            `--diff-filter=${filter}`,
+            --diff-filter=\,
             extractedFileName,
           ]);
         }

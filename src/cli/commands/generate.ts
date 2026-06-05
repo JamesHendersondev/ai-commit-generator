@@ -1,12 +1,9 @@
 import chalk from 'chalk';
-import { ConfigManager } from '@/config';
-import { GitManager } from '@/git';
-import { GitDiffService } from '@/services/git/git-diff.service';
-import { GitOperationsService } from '@/services/git/git-operations.service';
-import { AIServiceFactory } from '@/services/ai/ai-factory.service';
-import { PromptBuilderService } from '@/services/prompt/prompt-builder.service';
+import { ChildProcessGitAdapter } from '@/adapters/outbound/git/ChildProcessGitAdapter';
+import { ConfigManagerAdapter } from '@/adapters/outbound/config/ConfigManagerAdapter';
+import { AIAdapterFactory } from '@/adapters/outbound/llm/AIAdapterFactory';
+import { GenerateCommitUseCase } from '@/application/use-cases/GenerateCommitUseCase';
 import { ProjectContextManager } from '@/context/project';
-import { SemanticAnalyzer } from '@/analysis/analyzer';
 import { RefinementUI } from '@/interactive/refinement-ui';
 import { CommitLinter } from '@/validation/commit-linter';
 import { CommitResult } from '@/types';
@@ -16,60 +13,40 @@ export async function generateCommand(options: {
   staged: boolean;
   message?: string | null;
 }) {
-  const configManager = new ConfigManager();
-  const config = configManager.getConfig();
+  const gitRepo = new ChildProcessGitAdapter(process.cwd());
+  const configRepo = new ConfigManagerAdapter();
+  const config = configRepo.getConfig();
+  const llmProvider = AIAdapterFactory.create(config.llm);
 
-  const gitOps = new GitOperationsService(process.cwd());
-  const gitManager = new GitManager();
-  const gitDiffService = new GitDiffService(gitOps);
-
+  const useCase = new GenerateCommitUseCase(gitRepo, llmProvider, configRepo);
   const projectManager = new ProjectContextManager();
-  const semanticAnalyzer = new SemanticAnalyzer();
-  const promptBuilder = new PromptBuilderService();
   const refinementUI = new RefinementUI();
   const linter = new CommitLinter();
   const pluginManager = new PluginManager();
 
-  if (!(await gitManager.isRepo())) {
-    console.error(chalk.red('Error: Not a git repository'));
-    process.exit(1);
-  }
+  const statusRaw = await gitRepo.getStatus();
+  const lines = statusRaw.split('\n').filter(Boolean);
+  const hasStaged = lines.some(line => line.startsWith('A ') || line.startsWith('M ') || line.startsWith('D '));
+  const hasUnstaged = lines.some(line => line.startsWith(' M') || line.startsWith(' D') || line.startsWith('??'));
 
-  const status = await gitManager.getStatus();
-
-  if (options.staged && status.staged.length === 0) {
+  if (options.staged && !hasStaged) {
     console.log(chalk.yellow('No staged changes found.'));
     return;
   }
 
-  if (
-    !options.staged &&
-    status.staged.length === 0 &&
-    status.unstaged.length === 0
-  ) {
+  if (!hasStaged && !hasUnstaged) {
     console.log(chalk.yellow('No changes found to commit.'));
     return;
   }
 
-  if (!options.staged && status.staged.length === 0) {
+  if (!options.staged && !hasStaged) {
     console.log(chalk.cyan('ℹ Staging all changes...'));
-    await gitManager.addAll();
+    await gitRepo.stageAllChanges();
   }
 
   console.log(chalk.blue('ℹ Analyzing changes...'));
 
-  const changesContext = await gitDiffService.getChangesContext();
-
-  if (Object.keys(changesContext.fileTree).length === 0) {
-    console.log(chalk.yellow('No changes detected in diff.'));
-    return;
-  }
-
-  await pluginManager.runPreAnalyze(changesContext);
-
   const projectOutline = await projectManager.loadProjectOutline();
-  const analysis = semanticAnalyzer.analyze(changesContext);
-  const recentCommits = await gitOps.getRecentCommits(10);
 
   let userInstruction: string | null = null;
   let currentResult: CommitResult | null = null;
@@ -79,41 +56,24 @@ export async function generateCommand(options: {
       if (!currentResult || userInstruction) {
         console.log(chalk.blue('ℹ Generating commit message...'));
 
-        const promptContext = promptBuilder.buildPromptContext(
-          changesContext,
-          userInstruction || options.message || null,
+        const { changesContext, analysis, response } = await useCase.execute({
+          userMessage: userInstruction || options.message || null,
           projectOutline,
-          analysis,
-          recentCommits
-        );
-
-        const aiService = AIServiceFactory.create(config.llm);
-        const aiResponse = await aiService.generateCommitMessage({
-          systemPrompt: promptContext.system,
-          userPrompt: promptContext.user,
         });
 
-        currentResult = {
-          ...aiResponse,
-          fullMessage: aiResponse.description
-            ? `${aiResponse.title}\n\n${aiResponse.description}`
-            : aiResponse.title,
-        };
-
-        if (currentResult.metadata) {
-          const { tokens, contextUsed } = currentResult.metadata;
-          const contextStatus = contextUsed
-            ? chalk.green('Used (.local/projectOutlineGitCommit.md)')
-            : chalk.yellow('Not used (file missing)');
-
-          console.log(chalk.dim(`\n📊 AI Stats:`));
-          console.log(
-            chalk.dim(
-              `   Tokens: ${tokens.total} (In: ${tokens.input} | Out: ${tokens.output})`
-            )
-          );
-          console.log(chalk.dim(`   Project Context: ${contextStatus}`));
+        if (analysis.isBreaking) {
+          console.log(chalk.red('⚠ BREAKING CHANGE DETECTED'));
+          if (analysis.breakingReason) {
+            console.log(chalk.red(  Reason: \));
+          }
         }
+
+        currentResult = {
+          ...response,
+          fullMessage: response.description
+            ? \\n\n\
+            : response.title,
+        };
       }
 
       currentResult = await pluginManager.runPostGenerate(currentResult);
@@ -121,15 +81,14 @@ export async function generateCommand(options: {
       const lintErrors = linter.validate(currentResult);
       if (lintErrors.length > 0) {
         console.log(chalk.yellow('\n⚠ Validation Warnings:'));
-        lintErrors.forEach(err => console.log(chalk.yellow(`  - ${err}`)));
+        lintErrors.forEach(err => console.log(chalk.yellow(  - \)));
         console.log('');
       }
 
-      const { action, result: finalResult } =
-        await refinementUI.refine(currentResult);
+      const { action, result: finalResult } = await refinementUI.refine(currentResult);
 
       if (action === 'commit') {
-        await gitManager.commit(finalResult.fullMessage);
+        await gitRepo.commit(finalResult.fullMessage);
         console.log(chalk.green('✔ Changes committed successfully!'));
         break;
       } else if (action === 'cancel') {

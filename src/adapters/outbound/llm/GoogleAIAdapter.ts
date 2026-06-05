@@ -4,10 +4,10 @@ import {
   GoogleAIConfig,
 } from '@/types';
 import { GoogleGenAI } from '@google/genai';
-import { BaseAIService } from './base-ai.service';
+import { BaseAIAdapter } from './BaseAIAdapter';
 import { KeyRotationManager } from '@/key-management/rotation-manager';
 
-export class GoogleAIService extends BaseAIService {
+export class GoogleAIAdapter extends BaseAIAdapter {
   private rotationManager: KeyRotationManager;
   private modelName: string;
 
@@ -30,43 +30,52 @@ export class GoogleAIService extends BaseAIService {
 
         const result = await client.models.generateContent({
           model: this.modelName,
-          contents: [{ role: 'user', parts: [{ text: options.userPrompt }] }],
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: options.userPrompt }],
+            },
+          ],
           config: {
             responseMimeType: 'application/json',
-            systemInstruction: { parts: [{ text: options.systemPrompt }] },
+            systemInstruction: {
+              parts: [{ text: options.systemPrompt }],
+            },
           },
         });
 
         const text = result?.text;
-        if (!text) throw new Error('No response text received');
 
-        const parsed = this.parseJSONResponse(text);
+        if (!text) {
+          throw new Error('No response text received from Google AI');
+        }
 
-        const usage = result.usageMetadata;
-        parsed.metadata = {
-          tokens: {
-            input: usage?.promptTokenCount || 0,
-            output: usage?.candidatesTokenCount || 0,
-            total: usage?.totalTokenCount || 0,
-          },
-          contextUsed: options.userPrompt.includes(
-            'PROJECT ARCHITECTURAL CONTEXT'
-          ),
-        };
-
-        return parsed;
+        return this.parseJSONResponse(text);
       } catch (error) {
         attempts++;
         const errorMessage =
           error instanceof Error ? error.message : 'Unknown error';
-        if (errorMessage.includes('429') || errorMessage.includes('quota')) {
-          this.rotationManager.markFailed(this.rotationManager.getCurrentKey());
+
+        if (
+          errorMessage.includes('429') ||
+          errorMessage.includes('quota') ||
+          errorMessage.includes('API_KEY_INVALID')
+        ) {
+          const currentKey = this.rotationManager.getCurrentKey();
+          this.rotationManager.markFailed(currentKey);
           continue;
         }
-        if (attempts >= maxAttempts)
-          throw new Error(`Google AI Error: ${errorMessage}`);
+
+        if (attempts >= maxAttempts) {
+          throw new Error(
+            Google AI Error after \ attempts: \
+          );
+        }
       }
     }
-    throw new Error('All API keys exhausted.');
+
+    throw new Error(
+      'Failed to generate commit message: All API keys exhausted or rate limited.'
+    );
   }
 }

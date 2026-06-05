@@ -1,10 +1,7 @@
-import {
-  AIGenerationOptions,
-  AIServiceInterface,
-  CommitMessageResponse,
-} from '@/types';
+import { CommitMessageResponse, AIGenerationOptions } from '@/types';
+import { LLMProviderPort } from '@/ports/outbound/LLMProviderPort';
 
-export abstract class BaseAIService implements AIServiceInterface {
+export abstract class BaseAIAdapter implements LLMProviderPort {
   abstract generateCommitMessage(
     options: AIGenerationOptions
   ): Promise<CommitMessageResponse>;
@@ -26,10 +23,7 @@ export abstract class BaseAIService implements AIServiceInterface {
       parsed = JSON.parse(rawResponse);
     } catch (error) {
       throw new Error(
-        `Failed to parse AI response as JSON. Response: ${rawResponse.substring(
-          0,
-          100
-        )}...`
+        Failed to parse AI response as JSON. Response: \...
       );
     }
 
