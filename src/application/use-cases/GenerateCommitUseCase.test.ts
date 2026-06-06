@@ -36,7 +36,7 @@ describe('GenerateCommitUseCase', () => {
         .fn()
         .mockResolvedValue('f3a2c1d - update configurations'),
       stageAllChanges: jest.fn().mockResolvedValue(undefined),
-      getStatus: jest.fn().mockResolvedValue('M  src/auth/login.ts'), // staged indicator
+      getStatus: jest.fn().mockResolvedValue('modified:   src/auth/login.ts'), // Corrected to detailed status string
       getCurrentBranch: jest.fn().mockResolvedValue('feat/auth-login'),
       getDiff: jest
         .fn()
@@ -68,7 +68,6 @@ describe('GenerateCommitUseCase', () => {
       projectOutline: { content: '', exists: false },
     });
 
-    // Verify git operations occurred in sequence
     expect(mockGitRepo.stageAllChanges).toHaveBeenCalled();
     expect(mockGitRepo.getCurrentBranch).toHaveBeenCalled();
     expect(mockGitRepo.getStatus).toHaveBeenCalled();
@@ -78,10 +77,8 @@ describe('GenerateCommitUseCase', () => {
       'src/auth/login.ts',
     ]);
 
-    // Verify LLM provider interaction
     expect(mockLLMProvider.generateCommitMessage).toHaveBeenCalled();
 
-    // Assert results map correctly
     expect(result.response).toEqual(mockLLMResponse);
     expect(result.changesContext.workingBranch).toBe('feat/auth-login');
   });
