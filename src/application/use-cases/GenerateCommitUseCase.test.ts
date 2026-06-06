@@ -1,8 +1,8 @@
 import { GenerateCommitUseCase } from './GenerateCommitUseCase';
-import { GitRepositoryPort } from '@/ports/outbound/GitRepositoryPort';
-import { LLMProviderPort } from '@/ports/outbound/LLMProviderPort';
-import { ConfigRepositoryPort } from '@/ports/outbound/ConfigRepositoryPort';
-import { AppConfig, CommitMessageResponse } from '@/types';
+import { GitRepositoryPort } from '@/ports/GitRepositoryPort';
+import { LLMProviderPort } from '@/ports/LLMProviderPort';
+import { ConfigRepositoryPort } from '@/ports/ConfigRepositoryPort';
+import { AppConfig, CommitMessageResponse } from '@/domain/types';
 
 describe('GenerateCommitUseCase', () => {
   let mockGitRepo: jest.Mocked<GitRepositoryPort>;
@@ -83,3 +83,4 @@ describe('GenerateCommitUseCase', () => {
     expect(result.changesContext.workingBranch).toBe('feat/auth-login');
   });
 });
+

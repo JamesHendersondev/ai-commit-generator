@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
-import { generateCommand } from '@/cli/commands/generate';
-import { branchSummaryCommand } from '@/cli/commands/branch-summary';
-import { changelogCommand } from '@/cli/commands/changelog';
-import { releaseNotesCommand } from '@/cli/commands/release-notes';
-import { CiManager } from '@/ci/ci-manager';
-import { CommandParserUtil } from '@/utils/command-parser.util';
+import { generateCommand } from '@/adapters/inbound/cli/generate';
+import { branchSummaryCommand } from '@/adapters/inbound/cli/branch-summary';
+import { changelogCommand } from '@/adapters/inbound/cli/changelog';
+import { releaseNotesCommand } from '@/adapters/inbound/cli/release-notes';
+import { CiManager } from '@/infrastructure/ci/CiManager';
+import { CommandParserUtil } from '@/infrastructure/utils/CommandParserUtil';
 import chalk from 'chalk';
 
 const program = new Command();
@@ -59,3 +59,4 @@ if (!process.argv.slice(2).length) {
 } else {
   program.parse();
 }
+

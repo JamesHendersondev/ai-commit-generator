@@ -1,10 +1,10 @@
-import { GitChangesContext, CommitMessageResponse, SemanticAnalysis, ProjectOutline } from '@/types';
-import { GitRepositoryPort } from '@/ports/outbound/GitRepositoryPort';
-import { LLMProviderPort } from '@/ports/outbound/LLMProviderPort';
-import { ConfigRepositoryPort } from '@/ports/outbound/ConfigRepositoryPort';
-import { GitDiffService } from '@/services/git/git-diff.service';
-import { SemanticAnalyzer } from '@/analysis/analyzer';
-import { PromptBuilderService } from '@/services/prompt/prompt-builder.service';
+import { GitChangesContext, CommitMessageResponse, SemanticAnalysis, ProjectOutline } from '@/domain/types';
+import { GitRepositoryPort } from '@/ports/GitRepositoryPort';
+import { LLMProviderPort } from '@/ports/LLMProviderPort';
+import { ConfigRepositoryPort } from '@/ports/ConfigRepositoryPort';
+import { GitDiffService } from '@/application/services/GitDiffService';
+import { SemanticAnalyzer } from '@/application/services/SemanticAnalyzer';
+import { PromptBuilderService } from '@/application/services/PromptBuilderService';
 
 export class GenerateCommitUseCase {
   private gitDiffService: GitDiffService;
@@ -62,3 +62,4 @@ export class GenerateCommitUseCase {
     };
   }
 }
+
