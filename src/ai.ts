@@ -57,7 +57,7 @@ export class GoogleAIService extends BaseAIService {
   async generateCommitMessage(
     options: AIGenerationOptions
   ): Promise<CommitMessageResponse> {
-    const maxAttempts = Math.max(3, this.rotationManager.keys.length);
+    const maxAttempts = Math.max(3, this.rotationManager.getKeysLength());
     let attempts = 0;
     while (attempts < maxAttempts) {
       try {

@@ -25,7 +25,7 @@ export async function generateCommand(options: {
   const configRepo = new ConfigManager();
   const config = configRepo.getConfig();
   const llmProvider = createAIProvider(config.llm);
-  const useCase = new GenerateCommitUseCase(gitRepo, llmProvider, configRepo);
+  const useCase = new GenerateCommitUseCase(gitRepo, llmProvider);
   const projectManager = new ProjectContextManager();
   const refinementUI = new RefinementUI();
   const linter = new CommitLinter();

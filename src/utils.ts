@@ -191,6 +191,9 @@ export class KeyRotationManager {
     this.currentIndex = 0;
     this.failedKeys = new Set();
   }
+  getKeysLength(): number {
+    return this.keys.length;
+  }
   getCurrentKey(): string {
     if (this.keys.length === 0) throw new Error('No API keys configured');
     let attempts = 0;

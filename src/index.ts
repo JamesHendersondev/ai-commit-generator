@@ -12,8 +12,7 @@ import { parseArguments } from '@/utils';
 const program = new Command();
 const args = parseArguments();
 
-if (CiManager.isCi())
-  console.log(chalk.dim(`[CI Detected: ${CiManager.getEnvInfo()}]`));
+if (isCi()) console.log(chalk.dim(`[CI Detected: ${getEnvInfo()}]`));
 
 program
   .name('ai-commit')

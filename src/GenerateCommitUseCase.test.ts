@@ -1,3 +1,5 @@
+import type { BaseAIService } from '@/ai';
+import type { GitService } from '@/git';
 import { GenerateCommitUseCase } from './GenerateCommitUseCase';
 
 describe('GenerateCommitUseCase', () => {
