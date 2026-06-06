@@ -4,7 +4,7 @@ import yaml from 'js-yaml';
 import dotenv from 'dotenv';
 import { AppConfig } from '@/types';
 
-const toolRoot = path.join(__dirname, '../../../');
+const toolRoot = path.join(__dirname, '../');
 dotenv.config({ path: path.join(toolRoot, '.env') });
 
 const DEFAULT_CONFIG: AppConfig = {
@@ -20,9 +20,7 @@ export class ConfigManager {
     const projectConfigPath = path.join(process.cwd(), 'ai-commit-config.yaml');
     let fileConfig: Partial<AppConfig> = {};
     if (fs.existsSync(projectConfigPath)) {
-      try {
-        fileConfig = yaml.load(fs.readFileSync(projectConfigPath, 'utf8')) as Partial<AppConfig>;
-      } catch (error) { }
+      try { fileConfig = yaml.load(fs.readFileSync(projectConfigPath, 'utf8')) as Partial<AppConfig>; } catch (error) { }
     }
 
     const mergedConfig = this.mergeConfig(DEFAULT_CONFIG, fileConfig);

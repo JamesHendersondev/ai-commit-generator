@@ -1,10 +1,105 @@
-import { SYSTEM_PROMPT_TEMPLATE } from '@/prompts/SystemPromptTemplate';
-import { GitChangesContext, PromptContext, ProjectOutline, SemanticAnalysis } from '@/types';
+import { AIGenerationOptions, CommitMessageResponse, GoogleAIConfig, OllamaAIConfig, AIProviderConfig, GitChangesContext, PromptContext, ProjectOutline, SemanticAnalysis } from '@/types';
+import { GoogleGenAI } from '@google/genai';
+import { Ollama } from 'ollama';
+import { KeyRotationManager } from '@/utils';
+import { SYSTEM_PROMPT_TEMPLATE } from '@/prompts';
+
+export abstract class BaseAIService {
+  abstract generateCommitMessage(options: AIGenerationOptions): Promise<CommitMessageResponse>;
+
+  protected validateResponse(data: unknown): data is CommitMessageResponse {
+    return (typeof data === 'object' && data !== null && 'title' in data && 'description' in data && typeof (data as Record<string, unknown>).title === 'string' && typeof (data as Record<string, unknown>).description === 'string');
+  }
+
+  protected parseJSONResponse(rawResponse: string): CommitMessageResponse {
+    let parsed: unknown;
+    try { parsed = JSON.parse(rawResponse); }
+    catch (error) { throw new Error(`Failed to parse AI response as JSON. Response: ${rawResponse.substring(0, 100)}...`); }
+    if (this.validateResponse(parsed)) return parsed;
+    throw new Error('AI response does not match expected format.');
+  }
+}
+
+export class GoogleAIService extends BaseAIService {
+  private rotationManager: KeyRotationManager;
+  private modelName: string;
+
+  constructor(config: GoogleAIConfig) {
+    super();
+    this.rotationManager = new KeyRotationManager(config.apiKeys);
+    this.modelName = config.model;
+  }
+
+  async generateCommitMessage(options: AIGenerationOptions): Promise<CommitMessageResponse> {
+    const maxAttempts = Math.max(3, this.rotationManager['keys'].length);
+    let attempts = 0;
+    while (attempts < maxAttempts) {
+      try {
+        const client = new GoogleGenAI({ apiKey: this.rotationManager.getCurrentKey() });
+        const result = await client.models.generateContent({
+          model: this.modelName,
+          contents: [{ role: 'user', parts: [{ text: options.userPrompt }] }],
+          config: { responseMimeType: 'application/json', systemInstruction: { parts: [{ text: options.systemPrompt }] } },
+        });
+        if (!result?.text) throw new Error('No response text received from Google AI');
+        return this.parseJSONResponse(result.text);
+      } catch (error) {
+        attempts++;
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        if (errorMessage.includes('429') || errorMessage.includes('quota') || errorMessage.includes('API_KEY_INVALID')) {
+          this.rotationManager.markFailed(this.rotationManager.getCurrentKey());
+          continue;
+        }
+        if (attempts >= maxAttempts) throw new Error(`Google AI Error after ${attempts} attempts: ${errorMessage}`);
+      }
+    }
+    throw new Error('Failed to generate commit message: All API keys exhausted or rate limited.');
+  }
+}
+
+export class OllamaAIService extends BaseAIService {
+  private client: Ollama;
+  private modelName: string;
+
+  constructor(config: OllamaAIConfig) {
+    super();
+    this.client = new Ollama({ host: config.baseUrl });
+    this.modelName = config.model;
+  }
+
+  async generateCommitMessage(options: AIGenerationOptions): Promise<CommitMessageResponse> {
+    try {
+      const response = await this.client.chat({
+        model: this.modelName,
+        messages: [ { role: 'system', content: options.systemPrompt }, { role: 'user', content: options.userPrompt } ],
+        format: 'json',
+        stream: false,
+      });
+      return this.parseJSONResponse(response.message.content);
+    } catch (error) {
+      if (error instanceof Error) throw new Error(`Ollama Error: ${error.message}\nMake sure Ollama is running and model '${this.modelName}' is installed.`);
+      throw error;
+    }
+  }
+}
+
+export class AIFactory {
+  static create(config: AIProviderConfig): BaseAIService {
+    switch (config.provider) {
+      case 'google':
+        if (!config.google) throw new Error('Google AI configuration is missing');
+        return new GoogleAIService(config.google);
+      case 'ollama':
+        if (!config.ollama) throw new Error('Ollama configuration is missing');
+        return new OllamaAIService(config.ollama);
+      default:
+        throw new Error(`Unsupported AI provider: ${config.provider}`);
+    }
+  }
+}
 
 export class PromptBuilderService {
-  buildPromptContext(
-    context: GitChangesContext, userMessage: string | null, projectOutline: ProjectOutline, analysis: SemanticAnalysis, recentCommits: string
-  ): PromptContext {
+  buildPromptContext(context: GitChangesContext, userMessage: string | null, projectOutline: ProjectOutline, analysis: SemanticAnalysis, recentCommits: string): PromptContext {
     return { system: SYSTEM_PROMPT_TEMPLATE, user: this.buildUserPrompt(context, userMessage, projectOutline, analysis, recentCommits) };
   }
 
@@ -19,6 +114,6 @@ export class PromptBuilderService {
   }
 
   private formatFullDiff(changes: Record<string, { type: string; diff: string }>): string {
-    return Object.entries(changes).map(([file, change]) => `File: ${file} (${change.type})\n${change.diff}`).join('\n\n');
+    return Object.entries(changes).map(function(entry) { return `File: ${entry[0]} (${entry[1].type})\n${entry[1].diff}`; }).join('\n\n');
   }
 }
