@@ -32,6 +32,16 @@ describe('GenerateCommitUseCase', () => {
       }),
     };
 
+    const _mockConfig = {
+      getConfig: jest.fn().mockReturnValue({
+        llm: {
+          provider: 'ollama',
+          ollama: { model: 'llama3', baseUrl: '', temperature: 0.3 },
+        },
+        commit: { convention: 'conventional' },
+      }),
+    };
+
     const useCase = new GenerateCommitUseCase(
       mockGit as unknown as GitService,
       mockLLM as unknown as BaseAIService

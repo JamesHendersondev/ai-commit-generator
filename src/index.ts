@@ -7,7 +7,7 @@ import {
   generateCommand,
   releaseNotesCommand,
 } from '@/commands';
-import { parseArguments } from '@/utils';
+import { getEnvInfo, isCi, parseArguments } from '@/utils';
 
 const program = new Command();
 const args = parseArguments();
