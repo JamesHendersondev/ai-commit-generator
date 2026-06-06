@@ -52,13 +52,13 @@ export async function generateCommand(options: {
   console.log(chalk.blue('ℹ Analyzing changes...'));
   const projectOutline = await projectManager.loadProjectOutline();
   let userInstruction: string | null = null;
-  let currentResult: any = null;
+  let currentResult: CommitResult | null = null;
 
   while (true) {
     try {
       if (!currentResult || userInstruction) {
         console.log(chalk.blue('ℹ Generating commit message...'));
-        const { changesContext, analysis, response } = await useCase.execute({
+        const { analysis, response } = await useCase.execute({
           userMessage: userInstruction || options.message || null,
           projectOutline,
         });

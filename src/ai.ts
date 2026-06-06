@@ -145,7 +145,6 @@ export function createAIProvider(config: AIProviderConfig): BaseAIService {
       throw new Error(`Unsupported AI provider: ${config.provider}`);
   }
 }
-}
 
 export class PromptBuilderService {
   buildPromptContext(

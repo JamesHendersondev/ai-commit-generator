@@ -75,7 +75,7 @@ export interface ProjectOutline {
   exists: boolean;
 }
 export interface SemanticAnalysis {
-  isBreaking: any;
+  isBreaking: boolean;
   detectedScopes: string[];
   primaryType: string;
   breakingReason?: string;
