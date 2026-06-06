@@ -1,3 +1,5 @@
+import type { BaseAIService } from '@/ai';
+import type { GitService } from '@/git';
 import { GenerateCommitUseCase } from './GenerateCommitUseCase';
 
 describe('GenerateCommitUseCase', () => {
@@ -27,6 +29,16 @@ describe('GenerateCommitUseCase', () => {
         title: 'feat(auth): add passwordless login',
         description:
           'Implement magic link email dispatching via standard SMTP helper.',
+      }),
+    };
+
+    const _mockConfig = {
+      getConfig: jest.fn().mockReturnValue({
+        llm: {
+          provider: 'ollama',
+          ollama: { model: 'llama3', baseUrl: '', temperature: 0.3 },
+        },
+        commit: { convention: 'conventional' },
       }),
     };
 
