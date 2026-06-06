@@ -1,0 +1,45 @@
+import { GenerateCommitUseCase } from './GenerateCommitUseCase';
+import { GitService } from '@/services/git/GitService';
+import { BaseAIService } from '@/services/ai/BaseAIService';
+import { ConfigManager } from '@/services/config/ConfigManager';
+import { AppConfig, CommitMessageResponse } from '@/types';
+
+describe('GenerateCommitUseCase', () => {
+  let mockGitRepo: jest.Mocked<GitService>;
+  let mockLLMProvider: jest.Mocked<BaseAIService>;
+  let mockConfigRepo: jest.Mocked<ConfigManager>;
+  let useCase: GenerateCommitUseCase;
+
+  const mockConfig: AppConfig = { llm: { provider: 'ollama', ollama: { model: 'llama3', baseUrl: 'http://localhost:11434', temperature: 0.3 } }, commit: { convention: 'conventional' } };
+  const mockLLMResponse: CommitMessageResponse = { title: 'feat(auth): add passwordless login', description: 'Implement magic link email dispatching via standard SMTP helper.' };
+
+  beforeEach(() => {
+    mockGitRepo = {
+      executeCommand: jest.fn().mockResolvedValue('f3a2c1d - update configurations'),
+      isRepo: jest.fn().mockResolvedValue(true),
+      stageAllChanges: jest.fn().mockResolvedValue(undefined),
+      getStatus: jest.fn().mockResolvedValue('modified:   src/auth/login.ts'),
+      getCurrentBranch: jest.fn().mockResolvedValue('feat/auth-login'),
+      getDiff: jest.fn().mockResolvedValue('diff --git a/src/auth/login.ts b/src/auth/login.ts\n--- a/src/auth/login.ts\n+++ b/src/auth/login.ts'),
+      commit: jest.fn().mockResolvedValue(undefined),
+      getParsedStatus: jest.fn().mockResolvedValue({ staged: [], unstaged: [], untracked: [] }),
+      getProjectContext: jest.fn().mockResolvedValue(null),
+    } as any;
+
+    mockLLMProvider = { generateCommitMessage: jest.fn().mockResolvedValue(mockLLMResponse) } as any;
+    mockConfigRepo = { getConfig: jest.fn().mockReturnValue(mockConfig) } as any;
+
+    useCase = new GenerateCommitUseCase(mockGitRepo, mockLLMProvider, mockConfigRepo);
+  });
+
+  it('should stage changes, analyze files, and generate a commit message', async () => {
+    const result = await useCase.execute({ userMessage: null, projectOutline: { content: '', exists: false } });
+    expect(mockGitRepo.stageAllChanges).toHaveBeenCalled();
+    expect(mockGitRepo.getCurrentBranch).toHaveBeenCalled();
+    expect(mockGitRepo.getStatus).toHaveBeenCalled();
+    expect(mockGitRepo.getDiff).toHaveBeenCalledWith(['--cached', '--unified=0', 'src/auth/login.ts']);
+    expect(mockLLMProvider.generateCommitMessage).toHaveBeenCalled();
+    expect(result.response).toEqual(mockLLMResponse);
+    expect(result.changesContext.workingBranch).toBe('feat/auth-login');
+  });
+});

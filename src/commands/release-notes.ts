@@ -1,0 +1,38 @@
+import chalk from 'chalk';
+import { ConfigManager } from '@/services/config/ConfigManager';
+import { GitService } from '@/services/git/GitService';
+import { GitHistoryService } from '@/services/git/GitHistoryService';
+import { AIFactory } from '@/services/ai/AIFactory';
+
+export async function releaseNotesCommand() {
+  const configRepo = new ConfigManager();
+  const config = configRepo.getConfig();
+  const gitRepo = new GitService(process.cwd());
+  const historyService = new GitHistoryService(gitRepo);
+
+  console.log(chalk.blue('ℹ Analyzing commit history for release notes...'));
+
+  try {
+    const latestTag = await historyService.getLatestTag();
+    const range = latestTag ? `${latestTag}..HEAD` : undefined;
+    const commits = await historyService.getHistory(range);
+
+    if (commits.length === 0) { console.log(chalk.yellow('No new commits found since last tag.')); return; }
+
+    const aiService = AIFactory.create(config.llm);
+    const commitSummary = commits.map(c => `${c.subject}\n${c.body}`).join('\n---\n');
+
+    const systemPrompt = `You are a technical product manager creating customer-facing release notes from git commit history. Your output must balance technical accuracy with user-friendly communication suitable for both technical and non-technical audiences.\n\n## OUTPUT SPECIFICATION (STRICT JSON)\n\`\`\`json\n{\n  "title": "Release Name/Version (e.g., 'v2.1.0 — Aurora')",\n  "description": "Markdown-formatted release notes with clear sections"\n}\n\`\`\`\n\n## RELEASE NOTE STRUCTURE (MANDATORY)\n\n### 1. Title Format\n- Include version number (vX.Y.Z)\n- Optional release codename\n- Examples: "v2.1.0", "v1.3.5 — Performance Release"\n\n### 2. Executive Summary (2-3 sentences)\n- High-level theme of release\n- Primary value proposition\n- Target user impact\n\n### 3. Change Categories (USE THESE EXACT HEADINGS)\n\n#### 🚀 New Features\n- User-visible functionality additions\n- New APIs, endpoints, or capabilities\n- Major UI/UX additions\n- **Format**: Brief description + user benefit\n\n#### ⚡ Improvements\n- Enhancements to existing functionality\n- Performance optimizations\n- UX refinements\n- **Format**: What improved + measurable impact\n\n#### 🐛 Bug Fixes\n- User-facing bug resolutions\n- Stability/security fixes\n- **Format**: Issue + resolution (avoid technical details)\n\n#### 🔧 Technical Updates\n- Developer-facing changes\n- API modifications\n- Infrastructure updates\n- **Format**: Technical description + migration notes if needed\n\n#### 📚 Documentation\n- Documentation improvements\n- Example updates\n- Tutorial additions\n\n### 4. Upgrade Instructions (if needed)\n- Breaking changes requiring action\n- Migration steps\n- Deprecation notices\n\n### 5. Contributors/Thank You (optional)\n- Recognize significant contributors\n- Team acknowledgments\n\n## CONTENT TRANSFORMATION RULES\n\n### From Technical to User-Friendly\n**Technical Commit**: "feat(auth): add JWT token refresh endpoint"\n**Release Note**: "Added automatic session renewal for better user experience"\n\n**Technical Commit**: "perf(db): add composite index on user_activity"\n**Release Note**: "Improved dashboard loading speed by 40% through database optimizations"\n\n### Categorization Logic\n- **New Features**: \`feat\` commits with user impact\n- **Improvements**: \`perf\`, \`refactor\`, \`style\` with user-noticeable changes\n- **Bug Fixes**: \`fix\` commits addressing reported issues\n- **Technical Updates**: \`build\`, \`ci\`, \`chore\`, \`test\`, internal refactors\n- **Documentation**: \`docs\` commits\n\n### Grouping Strategy\n1. **By Feature Area**: Group related changes\n2. **By User Persona**: Separate admin/user/developer changes\n3. **By Impact Level**: Major/minor/patch grouping\n\n### Language Guidelines\n- **Use active voice**: "We added" not "Addition was made"\n- **Focus on benefits**: "Save time with..." not "Implemented X algorithm"\n- **Avoid jargon**: "Faster loading" not "Reduced latency"\n- **Include metrics**: "3x faster", "50% reduction"\n- **Be specific but concise**: 1-2 lines per item\n\n### Breaking Change Communication\n**REQUIRED ELEMENTS:**\n1. Clear "Breaking Changes" section\n2. What changed (briefly)\n3. Why it changed (rationale)\n4. How to migrate (steps)\n5. Timeline for support\n\n### Omission Criteria\n**EXCLUDE FROM RELEASE NOTES:**\n- Internal refactoring with no user impact\n- Test-only changes\n- Minor documentation fixes\n- Build system tweaks without functional effect\n\n### Formatting Rules\n- Use markdown for readability\n- Include emoji prefixes for visual scanning\n- Keep bullet points to 1-2 lines maximum\n- Use **bold** for key terms\n- Use \`code\` for technical references\n- Include links to documentation where helpful\n\n## VALIDATION CHECKLIST\n✓ Title includes version number\n✓ Executive summary present (2-3 sentences)\n✓ All changes categorized correctly\n✓ Technical commits translated to user benefits\n✓ Breaking changes clearly communicated\n✓ Language is active, benefit-focused\n✓ No internal/technical details in user sections\n✓ Markdown formatting correct\n✓ JSON structure perfect with no extra fields\n\n## EXAMPLE OUTPUT\n\`\`\`json\n{\n  "title": "v2.3.0 — Performance & Security Release",\n  "description": "## Executive Summary\\nThis release focuses on performance improvements across the dashboard and enhances security with new authentication options. Users will notice significantly faster page loads and more secure account management.\\n\\n## 🚀 New Features\\n- **Biometric authentication**: Use fingerprint or face ID on supported devices for quicker logins\\n- **Dark mode scheduling**: Automatically switch themes based on time of day\\n\\n## ⚡ Improvements\\n- **Dashboard performance**: 60% faster loading through optimized data fetching\\n- **Export functionality**: CSV exports now process 3x faster for large datasets\\n\\n## 🐛 Bug Fixes\\n- Fixed issue where notifications sometimes appeared twice\\n- Resolved timezone display problem in audit logs\\n\\n## 🔧 Technical Updates\\n- Upgraded React to v18 for better performance\\n- **BREAKING**: API endpoint \`/v1/users\` moved to \`/v2/users\` with improved pagination\\n\\n## Upgrade Instructions\\nIf using the API, update your client to use \`/v2/users\` endpoint. The v1 endpoint will be deprecated in v2.4.0."\n}\n\`\`\``;
+    const userPrompt = `## COMMITS TO SUMMARIZE\n${commitSummary.substring(0, 10000)}\n\n## ANALYSIS INSTRUCTIONS\n1. **Identify** the release theme from commit patterns\n2. **Categorize** each significant commit into appropriate section\n3. **Detect** any breaking changes requiring migration steps\n4. **Translate** technical commits into user benefits\n5. **Group** related changes by feature area\n6. **Prioritize** user-impacting changes over internal updates\n7. **Extract** version number from commit patterns or context\n\nGenerate release notes that:\n- Are celebration-worthy for new features\n- Are reassuring for bug fixes\n- Are clear for breaking changes\n- Are skimmable for busy users\n- Are detailed enough for technical users`;
+
+    console.log(chalk.blue('ℹ Summarizing with AI...'));
+    const response = await aiService.generateCommitMessage({ systemPrompt, userPrompt });
+    console.log(chalk.green('\n═══════════ AI Release Notes ═══════════'));
+    console.log(chalk.white.bold(response.title));
+    console.log(chalk.dim('────────────────────────────────────────'));
+    console.log(chalk.white(response.description));
+    console.log(chalk.green('════════════════════════════════════════\n'));
+  } catch (error) {
+    console.error(chalk.red('Error generating release notes:'), error);
+  }
+}
