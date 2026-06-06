@@ -36,7 +36,7 @@ describe('GenerateCommitUseCase', () => {
         .fn()
         .mockResolvedValue('f3a2c1d - update configurations'),
       stageAllChanges: jest.fn().mockResolvedValue(undefined),
-      getStatus: jest.fn().mockResolvedValue('modified:   src/auth/login.ts'), // Corrected to detailed status string
+      getStatus: jest.fn().mockResolvedValue('modified:   src/auth/login.ts'),
       getCurrentBranch: jest.fn().mockResolvedValue('feat/auth-login'),
       getDiff: jest
         .fn()
@@ -83,4 +83,5 @@ describe('GenerateCommitUseCase', () => {
     expect(result.changesContext.workingBranch).toBe('feat/auth-login');
   });
 });
+
 
