@@ -1,9 +1,16 @@
-import { execFile } from 'child_process';
-import { promisify } from 'util';
-import { readFile, access } from 'fs/promises';
-import { constants } from 'fs';
-import { join } from 'path';
-import { GitStatus, GitChangesContext, GitChangeType, GitDiffContent, GitFileChange, CommitHistoryEntry } from '@/types';
+import { execFile } from 'node:child_process';
+import { constants } from 'node:fs';
+import { access, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import type {
+  CommitHistoryEntry,
+  GitChangesContext,
+  GitChangeType,
+  GitDiffContent,
+  GitFileChange,
+  GitStatus,
+} from '@/types';
 
 const execFileAsync = promisify(execFile);
 
@@ -12,24 +19,42 @@ export class GitService {
 
   async executeCommand(command: string, args: string[] = []): Promise<string> {
     try {
-      const { stdout } = await execFileAsync(command, args, { cwd: this.workingDirectory, maxBuffer: 1024 * 1024 * 10 });
+      const { stdout } = await execFileAsync(command, args, {
+        cwd: this.workingDirectory,
+        maxBuffer: 1024 * 1024 * 10,
+      });
       return stdout.trim();
     } catch (error) {
-      if (error instanceof Error) throw new Error(`Git command failed: ${error.message}`);
+      if (error instanceof Error)
+        throw new Error(`Git command failed: ${error.message}`);
       throw error;
     }
   }
 
   async isRepo(): Promise<boolean> {
-    try { await this.executeCommand('git', ['rev-parse', '--is-inside-work-tree']); return true; }
-    catch { return false; }
+    try {
+      await this.executeCommand('git', ['rev-parse', '--is-inside-work-tree']);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
-  async stageAllChanges(): Promise<void> { await this.executeCommand('git', ['add', '.']); }
-  async getStatus(): Promise<string> { return this.executeCommand('git', ['status']); }
-  async getCurrentBranch(): Promise<string> { return this.executeCommand('git', ['symbolic-ref', '--short', 'HEAD']); }
-  async getDiff(args: string[]): Promise<string> { return this.executeCommand('git', ['diff', ...args]); }
-  async commit(message: string): Promise<void> { await this.executeCommand('git', ['commit', '-m', message]); }
+  async stageAllChanges(): Promise<void> {
+    await this.executeCommand('git', ['add', '.']);
+  }
+  async getStatus(): Promise<string> {
+    return this.executeCommand('git', ['status']);
+  }
+  async getCurrentBranch(): Promise<string> {
+    return this.executeCommand('git', ['symbolic-ref', '--short', 'HEAD']);
+  }
+  async getDiff(args: string[]): Promise<string> {
+    return this.executeCommand('git', ['diff', ...args]);
+  }
+  async commit(message: string): Promise<void> {
+    await this.executeCommand('git', ['commit', '-m', message]);
+  }
 
   async getParsedStatus(): Promise<GitStatus> {
     const stdout = await this.executeCommand('git', ['status', '--porcelain']);
@@ -50,13 +75,26 @@ export class GitService {
     try {
       await access(filePath, constants.R_OK);
       return (await readFile(filePath, 'utf-8')).trim();
-    } catch (error) { return null; }
+    } catch (_error) {
+      return null;
+    }
   }
 }
 
 export class GitDiffService {
-  private static readonly CHANGE_TYPE_PREFIXES: readonly GitChangeType[] = ['new file', 'modified', 'deleted', 'renamed', 'copied', 'typechange'];
-  private static readonly IGNORED_FILES = ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'];
+  private static readonly CHANGE_TYPE_PREFIXES: readonly GitChangeType[] = [
+    'new file',
+    'modified',
+    'deleted',
+    'renamed',
+    'copied',
+    'typechange',
+  ];
+  private static readonly IGNORED_FILES = [
+    'package-lock.json',
+    'pnpm-lock.yaml',
+    'yarn.lock',
+  ];
 
   constructor(private gitOps: GitService) {}
 
@@ -79,7 +117,9 @@ export class GitDiffService {
     const lines = statusOutput.split('\n');
     const changes: GitFileChange[] = [];
     for (const prefix of GitDiffService.CHANGE_TYPE_PREFIXES) {
-      const matchingLines = lines.filter(function(line) { return line.trim().startsWith(prefix); });
+      const matchingLines = lines.filter(line =>
+        line.trim().startsWith(prefix)
+      );
       for (const line of matchingLines) {
         const parsed = this.parseStatusLine(line, prefix);
         if (parsed) changes.push(parsed);
@@ -88,22 +128,36 @@ export class GitDiffService {
     return changes;
   }
 
-  private parseStatusLine(line: string, expectedType: GitChangeType): GitFileChange | null {
+  private parseStatusLine(
+    line: string,
+    expectedType: GitChangeType
+  ): GitFileChange | null {
     const trimmedLine = line.trim();
     if (!trimmedLine) return null;
     const colonIndex = trimmedLine.indexOf(':');
-    const fileName = colonIndex !== -1 ? trimmedLine.slice(colonIndex + 1).trim() : trimmedLine.replace(expectedType, '').trim();
+    const fileName =
+      colonIndex !== -1
+        ? trimmedLine.slice(colonIndex + 1).trim()
+        : trimmedLine.replace(expectedType, '').trim();
     return fileName ? { type: expectedType, fileName } : null;
   }
 
   private filterIgnoredFiles(files: GitFileChange[]): GitFileChange[] {
-    return files.filter(function(file) { return !GitDiffService.IGNORED_FILES.includes(file.fileName); });
+    return files.filter(
+      file => !GitDiffService.IGNORED_FILES.includes(file.fileName)
+    );
   }
 
-  private async collectDiffContent(files: GitFileChange[]): Promise<GitDiffContent[]> {
+  private async collectDiffContent(
+    files: GitFileChange[]
+  ): Promise<GitDiffContent[]> {
     const content: GitDiffContent[] = [];
     for (const file of files) {
-      content.push({ type: file.type, fileName: file.fileName, diff: await this.getDiffForFileType(file) });
+      content.push({
+        type: file.type,
+        fileName: file.fileName,
+        diff: await this.getDiffForFileType(file),
+      });
     }
     return content;
   }
@@ -111,26 +165,68 @@ export class GitDiffService {
   private async getDiffForFileType(file: GitFileChange): Promise<string> {
     try {
       switch (file.type) {
-        case 'new file': return await this.gitOps.getDiff(['--cached', '--unified=0', '--diff-filter=A', '-p', file.fileName]);
-        case 'modified': return await this.gitOps.getDiff(['--cached', '--unified=0', file.fileName]);
+        case 'new file':
+          return await this.gitOps.getDiff([
+            '--cached',
+            '--unified=0',
+            '--diff-filter=A',
+            '-p',
+            file.fileName,
+          ]);
+        case 'modified':
+          return await this.gitOps.getDiff([
+            '--cached',
+            '--unified=0',
+            file.fileName,
+          ]);
         case 'renamed':
-        case 'copied':
-          const extractedFileName = file.fileName.includes(' -> ') ? file.fileName.split(' -> ')[1] : file.fileName;
+        case 'copied': {
+          const extractedFileName = file.fileName.includes(' -> ')
+            ? file.fileName.split(' -> ')[1]
+            : file.fileName;
           const filter = file.type === 'renamed' ? 'R' : 'C';
-          return await this.gitOps.getDiff(['--cached', `--diff-filter=${filter}`, extractedFileName]);
-        case 'typechange': return await this.gitOps.getDiff(['--cached', '--diff-filter=T', file.fileName]);
-        case 'deleted': return 'DELETED';
-        default: return '';
+          return await this.gitOps.getDiff([
+            '--cached',
+            `--diff-filter=${filter}`,
+            extractedFileName,
+          ]);
+        }
+        case 'typechange':
+          return await this.gitOps.getDiff([
+            '--cached',
+            '--diff-filter=T',
+            file.fileName,
+          ]);
+        case 'deleted':
+          return 'DELETED';
+        default:
+          return '';
       }
-    } catch { return ''; }
+    } catch {
+      return '';
+    }
   }
 
   private buildFileTree(files: GitFileChange[]): Record<string, GitChangeType> {
-    return files.reduce(function(tree, file) { tree[file.fileName] = file.type; return tree; }, {} as Record<string, GitChangeType>);
+    return files.reduce(
+      (tree, file) => {
+        tree[file.fileName] = file.type;
+        return tree;
+      },
+      {} as Record<string, GitChangeType>
+    );
   }
 
-  private buildChangesMap(changes: GitDiffContent[]): Record<string, { type: GitChangeType; diff: string }> {
-    return changes.reduce(function(map, change) { map[change.fileName] = { type: change.type, diff: change.diff }; return map; }, {} as Record<string, { type: GitChangeType; diff: string }>);
+  private buildChangesMap(
+    changes: GitDiffContent[]
+  ): Record<string, { type: GitChangeType; diff: string }> {
+    return changes.reduce(
+      (map, change) => {
+        map[change.fileName] = { type: change.type, diff: change.diff };
+        return map;
+      },
+      {} as Record<string, { type: GitChangeType; diff: string }>
+    );
   }
 }
 
@@ -143,13 +239,30 @@ export class GitHistoryService {
     const args = ['log', `--pretty=format:${format}`, '--date=short'];
     if (range) args.push(range);
     const output = await this.gitOps.executeCommand('git', args);
-    return output.split('\n').filter(Boolean).map(function(line: string) {
-      const parts = line.split('|||SEP|||');
-      return { hash: parts[0] || '', author: parts[1] || '', date: parts[2] || '', subject: parts[3] || '', body: parts[4] || '' };
-    });
+    return output
+      .split('\n')
+      .filter(Boolean)
+      .map((line: string) => {
+        const parts = line.split('|||SEP|||');
+        return {
+          hash: parts[0] || '',
+          author: parts[1] || '',
+          date: parts[2] || '',
+          subject: parts[3] || '',
+          body: parts[4] || '',
+        };
+      });
   }
 
   async getLatestTag(): Promise<string | null> {
-    try { return await this.gitOps.executeCommand('git', ['describe', '--tags', '--abbrev=0']); } catch { return null; }
+    try {
+      return await this.gitOps.executeCommand('git', [
+        'describe',
+        '--tags',
+        '--abbrev=0',
+      ]);
+    } catch {
+      return null;
+    }
   }
 }

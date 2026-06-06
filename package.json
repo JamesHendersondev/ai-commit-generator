@@ -14,7 +14,8 @@
     "test": "jest",
     "format": "biome format --write ./src",
     "lint": "biome lint ./src",
-    "check": "biome check --write ./src"
+    "check": "biome check --write ./src",
+    "lint:fix": "biome check --write --unsafe ./src"
   },
   "dependencies": {
     "@google/genai": "^1.40.0",
