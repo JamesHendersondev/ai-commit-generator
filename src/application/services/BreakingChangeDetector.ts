@@ -10,7 +10,7 @@ export class BreakingChangeDetector {
           change.diff.includes('"version":') ||
           change.diff.includes('dependencies')
         ) {
-          // Trigger points monitored here for metadata
+
         }
       }
 

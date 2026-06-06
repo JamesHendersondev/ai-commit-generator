@@ -22,7 +22,7 @@ export class ProjectContextManager {
         };
       }
     } catch (error) {
-      // Ignore errors
+
     }
 
     return {
