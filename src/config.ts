@@ -1,22 +1,22 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import dotenv from 'dotenv';
-import yaml from 'js-yaml';
-import type { AppConfig } from '@/types';
+import fs from "node:fs";
+import path from "node:path";
+import dotenv from "dotenv";
+import yaml from "js-yaml";
+import type { AppConfig } from "@/types";
 
-const toolRoot = path.join(__dirname, '../');
-dotenv.config({ path: path.join(toolRoot, '.env') });
+const toolRoot = path.join(__dirname, "../");
+dotenv.config({ path: path.join(toolRoot, ".env"), quiet: true });
 
 const DEFAULT_CONFIG: AppConfig = {
   llm: {
-    provider: 'ollama',
+    provider: "ollama",
     ollama: {
-      model: 'llama3',
-      baseUrl: 'http://localhost:11434',
+      model: "llama3",
+      baseUrl: "http://localhost:11434",
       temperature: 0.3,
     },
   },
-  commit: { convention: 'conventional' },
+  commit: { convention: "conventional" },
 };
 
 export class ConfigManager {
@@ -26,21 +26,21 @@ export class ConfigManager {
   }
 
   private loadConfig(): AppConfig {
-    const projectConfigPath = path.join(process.cwd(), 'ai-commit-config.yaml');
+    const projectConfigPath = path.join(process.cwd(), "ai-commit-config.yaml");
     let fileConfig: Partial<AppConfig> = {};
     if (fs.existsSync(projectConfigPath)) {
       try {
         fileConfig = yaml.load(
-          fs.readFileSync(projectConfigPath, 'utf8')
+          fs.readFileSync(projectConfigPath, "utf8"),
         ) as Partial<AppConfig>;
       } catch (_error) {}
     }
 
     const mergedConfig = this.mergeConfig(DEFAULT_CONFIG, fileConfig);
-    if (process.env.AI_PROVIDER === 'ollama')
-      mergedConfig.llm.provider = 'ollama';
-    else if (process.env.AI_PROVIDER === 'google')
-      mergedConfig.llm.provider = 'google';
+    if (process.env.AI_PROVIDER === "ollama")
+      mergedConfig.llm.provider = "ollama";
+    else if (process.env.AI_PROVIDER === "google")
+      mergedConfig.llm.provider = "google";
 
     if (process.env.OLLAMA_MODEL)
       mergedConfig.llm.ollama.model = process.env.OLLAMA_MODEL;
@@ -56,7 +56,7 @@ export class ConfigManager {
     if (googleKeys.length > 0) {
       mergedConfig.llm.google = {
         apiKeys: [...new Set(googleKeys)],
-        model: process.env.GOOGLE_MODEL || 'gemini-2.0-flash',
+        model: process.env.GOOGLE_MODEL || "gemini-2.0-flash",
       };
     }
     return mergedConfig;
@@ -64,7 +64,7 @@ export class ConfigManager {
 
   private mergeConfig(
     base: AppConfig,
-    override: Partial<AppConfig>
+    override: Partial<AppConfig>,
   ): AppConfig {
     return {
       ...base,
@@ -76,7 +76,7 @@ export class ConfigManager {
         google: override.llm?.google
           ? {
               apiKeys: override.llm.google.apiKeys || [],
-              model: override.llm.google.model || 'gemini-2.0-flash',
+              model: override.llm.google.model || "gemini-2.0-flash",
             }
           : base.llm.google,
       },
