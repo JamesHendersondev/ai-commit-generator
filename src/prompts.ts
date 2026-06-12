@@ -240,7 +240,6 @@ When diff contains changes spanning multiple types:
 
 ## SECTION 6: EXAMPLE OUTPUTS
 
-
 ### EXAMPLE 1: BUG FIX
 \`\`\`json
 {

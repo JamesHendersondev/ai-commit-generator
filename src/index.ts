@@ -1,19 +1,18 @@
 #!/usr/bin/env node
-import { Command } from 'commander';
-import { generateCommand } from '@/cli/commands/generate';
-import { branchSummaryCommand } from '@/cli/commands/branch-summary';
-import { changelogCommand } from '@/cli/commands/changelog';
-import { releaseNotesCommand } from '@/cli/commands/release-notes';
-import { CiManager } from '@/ci/ci-manager';
-import { CommandParserUtil } from '@/utils/command-parser.util';
 import chalk from 'chalk';
+import { Command } from 'commander';
+import {
+  branchSummaryCommand,
+  changelogCommand,
+  generateCommand,
+  releaseNotesCommand,
+} from '@/commands';
+import { getEnvInfo, isCi, parseArguments } from '@/utils';
 
 const program = new Command();
-const args = CommandParserUtil.parseArguments();
+const args = parseArguments();
 
-if (CiManager.isCi()) {
-  console.log(chalk.dim(`[CI Detected: ${CiManager.getEnvInfo()}]`));
-}
+if (isCi()) console.log(chalk.dim(`[CI Detected: ${getEnvInfo()}]`));
 
 program
   .name('ai-commit')
@@ -54,8 +53,6 @@ program
     await releaseNotesCommand();
   });
 
-if (!process.argv.slice(2).length) {
+if (!process.argv.slice(2).length)
   generateCommand({ staged: false, message: args.message });
-} else {
-  program.parse();
-}
+else program.parse();

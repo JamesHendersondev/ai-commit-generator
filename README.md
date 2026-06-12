@@ -9,6 +9,7 @@ An intelligent, privacy-focused commit message generator that leverages local LL
 - **Semantic Analysis**: Automatic detection of scopes, change types, and breaking changes.
 - **Multi-LLM Support**: Seamlessly switch between Ollama and Google Gemini with automatic key rotation.
 - **Ecosystem Tools**: Generate PR summaries, changelogs, and AI-powered release notes.
+- **Blazingly Fast Tooling**: Powered by **Biome** for instantaneous linting and formatting.
 
 ## 📦 Installation
 
@@ -82,15 +83,29 @@ ai-commit changelog
 ai-commit release-notes
 ```
 
-## 🧠 Advanced Context
+## 🧠 Tooling & Quality Assurance
 
-### Project Outline
+Our development workflows are integrated with modern, high-performance compilation and code quality checkers:
 
-To give the AI a deeper understanding of your specific project architecture, tech stack, or naming conventions, create a file at:
+### Compilation Checks
+```bash
+pnpm typecheck  # Run strict TypeScript compiler verification
+```
 
-`.local/projectOutlineGitCommit.md`
+### Formatting & Linting
+Our formatting is powered by **Biome** (a highly optimized Rust alternative to Prettier and ESLint):
+```bash
+pnpm format    # Format all files inside src/
+pnpm lint      # Scan code for lint warnings and potential bugs
+pnpm check     # Format, lint, and organize imports simultaneously
+pnpm lint:fix  # Apply safe and unsafe linter fixes automatically
+```
 
-The content of this file will be injected into every prompt as project-specific context.
+### Automated Testing
+Our use cases and analyzers are verified in isolation using Jest:
+```bash
+pnpm test      # Execute unit tests in isolated memory environments
+```
 
 ## 🛡 Privacy
 
