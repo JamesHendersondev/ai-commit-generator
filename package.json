@@ -25,9 +25,8 @@
     "check": "biome check --write ."
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.121",
-    "@ai-sdk/openai-compatible": "^3.0.92",
     "@clack/prompts": "^1.9.0",
+    "@google/genai": "^3.3.0",
     "ai": "^7.0.173",
     "commander": "^15.1.0",
     "dotenv": "^18.0.10",
