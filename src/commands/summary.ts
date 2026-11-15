@@ -1,12 +1,14 @@
 import pc from 'picocolors';
 import { SummaryOutputSchema } from '../core/schemas.js';
-import { generateStructured } from '../infrastructure/ai.js';
+import { GOOGLE_SUMMARY_MODELS, generateStructured } from '../infrastructure/ai.js';
 import { GitClient } from '../infrastructure/git.js';
-import { createSpinner } from '../ui/prompts.js';
+import { createSpinner, printGenerationStats } from '../ui/prompts.js';
 
 export interface SummaryCommandOptions {
   target?: string;
   json?: boolean;
+  provider?: 'google' | 'ollama';
+  model?: string;
 }
 
 export const summaryCommand = async (options: SummaryCommandOptions): Promise<void> => {
@@ -29,17 +31,22 @@ export const summaryCommand = async (options: SummaryCommandOptions): Promise<vo
   const spinner = createSpinner();
   spinner.start(`Generating PR summary comparing ${branch} -> ${target}...`);
 
+  const modelChain = options.model ? [options.model] : GOOGLE_SUMMARY_MODELS;
+
   const response = await generateStructured({
     systemPrompt:
       'You are an Expert Staff Software Engineer writing concise, evidence-based Pull Request summaries.',
     userPrompt: `Source Branch: ${branch}\nTarget Branch: ${target}\nCommits:\n${commits}\n\nDiff:\n${diff}`,
     schema: SummaryOutputSchema,
-    modelChain: ['gemini-2.5-flash', 'gemini-flash-latest'],
+    modelChain,
+    ...(options.provider ? { provider: options.provider } : {}),
     onProgress: (u) =>
       spinner.message(`[${u.model} | Key #${u.keyIndex + 1}/${u.totalKeys}] Analyzing...`),
   });
 
   spinner.stop();
+
+  printGenerationStats(response);
 
   if (options.json) {
     console.log(JSON.stringify(response.data));

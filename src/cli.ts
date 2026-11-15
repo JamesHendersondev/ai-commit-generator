@@ -14,7 +14,28 @@ const program = new Command();
 program
   .name('ai-commit')
   .description('Deterministic, token-efficient AI Conventional Commit and PR generator')
-  .version('4.0.0');
+  .version('4.0.0')
+  .option('-a, --all', 'Stage all tracked changes before analysis', false)
+  .option('-m, --message <msg>', 'Provide extra context or instruction hint')
+  .option('-p, --provider <provider>', 'AI provider (google | ollama)')
+  .option('--model <model>', 'Explicit model override (e.g. llama3, gemini-flash-lite-latest)')
+  .option('--dry-run', 'Preview commit without executing git commit', false)
+  .option('--json', 'Output JSON format only', false)
+  .action(async (opts) => {
+    try {
+      await commitCommand({
+        all: opts.all,
+        message: opts.message,
+        provider: opts.provider,
+        model: opts.model,
+        dryRun: opts.dryRun,
+        json: opts.json,
+      });
+    } catch (err: unknown) {
+      console.error('Error generating commit:', err instanceof Error ? err.message : err);
+      process.exit(1);
+    }
+  });
 
 program
   .command('generate')
@@ -22,7 +43,7 @@ program
   .option('-a, --all', 'Stage all tracked changes before analysis', false)
   .option('-m, --message <msg>', 'Provide extra context or instruction hint')
   .option('-p, --provider <provider>', 'AI provider (google | ollama)')
-  .option('--model <model>', 'Explicit model override (e.g. llama3, gemini-2.0-flash)')
+  .option('--model <model>', 'Explicit model override')
   .option('--dry-run', 'Preview commit without executing git commit', false)
   .option('--json', 'Output JSON format only', false)
   .action(async (opts) => {
@@ -103,11 +124,4 @@ program
   .description('Audit environment, API keys, Ollama status, and Git repo')
   .action(doctorCommand);
 
-if (process.argv.slice(2).length === 0) {
-  commitCommand({}).catch((err) => {
-    console.error('Error generating commit:', err instanceof Error ? err.message : err);
-    process.exit(1);
-  });
-} else {
-  program.parse(process.argv);
-}
+program.parse(process.argv);

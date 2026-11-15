@@ -1,25 +1,29 @@
 import { z } from 'zod';
 
 export const CommitOutputSchema = z.object({
-  type: z.enum([
-    'feat',
-    'fix',
-    'docs',
-    'style',
-    'refactor',
-    'perf',
-    'test',
-    'build',
-    'ci',
-    'chore',
-    'revert',
-  ]),
+  title: z.string().optional(),
+  type: z
+    .enum([
+      'feat',
+      'fix',
+      'docs',
+      'style',
+      'refactor',
+      'perf',
+      'test',
+      'build',
+      'ci',
+      'chore',
+      'revert',
+    ])
+    .optional(),
   scope: z
     .string()
     .regex(/^[a-z0-9-]+$/)
     .optional(),
-  subject: z.string().min(3).max(50),
-  body: z.string().default(''),
+  subject: z.string().optional(),
+  description: z.string().optional(),
+  body: z.string().optional(),
   breaking: z.string().optional(),
 });
 

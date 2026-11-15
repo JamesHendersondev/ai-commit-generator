@@ -21,7 +21,7 @@ export interface GenerateStructuredOptions<T extends z.ZodType> {
 
 export interface TokenUsage {
   promptTokens: number;
-  candidatesTokens: number;
+  completionTokens: number;
   totalTokens: number;
 }
 
@@ -40,7 +40,7 @@ export const getGoogleApiKeys = (): string[] => {
   const primary = process.env.GOOGLE_API_KEY;
   if (primary) keys.add(primary);
 
-  for (let i = 1; i <= 20; i += 1) {
+  for (let i = 1; i < 100; i += 1) {
     const k = process.env[`GOOGLE_API_KEY_${i}`];
     if (k) keys.add(k);
   }
@@ -48,7 +48,7 @@ export const getGoogleApiKeys = (): string[] => {
   return [...keys];
 };
 
-export const GOOGLE_COMMIT_MODELS: readonly string[] = [
+export const COMMIT_MODEL_CHAIN: readonly string[] = [
   'gemini-flash-lite-latest',
   'gemini-2.5-flash-lite',
   'gemini-3.1-flash-lite-preview',
@@ -56,7 +56,7 @@ export const GOOGLE_COMMIT_MODELS: readonly string[] = [
   'gemini-3.5-flash-lite',
 ];
 
-export const GOOGLE_SUMMARY_MODELS: readonly string[] = [
+export const SUMMARY_MODEL_CHAIN: readonly string[] = [
   'gemini-2.5-flash',
   'gemini-flash-latest',
   'gemini-3-flash-preview',
@@ -65,6 +65,9 @@ export const GOOGLE_SUMMARY_MODELS: readonly string[] = [
   'gemini-3.7-flash',
   'gemini-3.8-flash',
 ];
+
+export const GOOGLE_COMMIT_MODELS = COMMIT_MODEL_CHAIN;
+export const GOOGLE_SUMMARY_MODELS = SUMMARY_MODEL_CHAIN;
 
 export const checkOllamaStatus = async (
   baseUrl = process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434',
@@ -173,9 +176,7 @@ export const generateOllamaStructured = async <T extends z.ZodType>(
       status: 'failed',
       error: message,
     });
-    throw new Error(
-      `Ollama local generation failed: ${message}.\nMake sure Ollama is running locally at ${baseUrl} or set AI_PROVIDER=google in .env to use cloud mode.`,
-    );
+    throw new Error(`Ollama generation failed: ${message}`);
   }
 };
 
@@ -191,14 +192,12 @@ export const generateStructured = async <T extends z.ZodType>(
 
   const keys = getGoogleApiKeys();
   if (keys.length === 0) {
-    throw new Error(
-      'Google Gemini selected, but no GOOGLE_API_KEY was found in .env.\nAdd GOOGLE_API_KEY to your .env or omit --provider to use private local Ollama.',
-    );
+    throw new Error('Google Gemini selected, but no GOOGLE_API_KEY was found in .env.');
   }
 
   const contextLength = (options.systemPrompt || '').length + (options.userPrompt || '').length;
   let lastError = '';
-  const chain = options.modelChain ?? GOOGLE_COMMIT_MODELS;
+  const chain = options.modelChain ?? COMMIT_MODEL_CHAIN;
 
   for (const model of chain) {
     for (let i = 0; i < keys.length; i += 1) {
@@ -211,7 +210,10 @@ export const generateStructured = async <T extends z.ZodType>(
         status: 'trying',
       });
 
-      const client = new GoogleGenAI({ apiKey });
+      const client = new GoogleGenAI({
+        apiKey,
+        apiVersion: 'v1beta',
+      });
 
       try {
         const res = await client.models.generateContent({
@@ -227,7 +229,7 @@ export const generateStructured = async <T extends z.ZodType>(
         const text = (res as { text?: string }).text ?? '';
         const validatedData = tryParseAndValidateJson(text, options.schema);
         if (!validatedData) {
-          throw new Error('Model returned output that failed Zod schema validation');
+          throw new Error('Model returned output that failed schema validation');
         }
 
         let tokens: TokenUsage | undefined;
@@ -244,7 +246,7 @@ export const generateStructured = async <T extends z.ZodType>(
         if (meta) {
           tokens = {
             promptTokens: meta.promptTokenCount ?? 0,
-            candidatesTokens: meta.candidatesTokenCount ?? 0,
+            completionTokens: meta.candidatesTokenCount ?? 0,
             totalTokens: meta.totalTokenCount ?? 0,
           };
         }
@@ -267,6 +269,10 @@ export const generateStructured = async <T extends z.ZodType>(
           status: 'failed',
           error: lastError,
         });
+
+        if (lastError.includes('404') || lastError.includes('NOT_FOUND')) {
+          break;
+        }
       }
     }
   }

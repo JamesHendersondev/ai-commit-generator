@@ -1,5 +1,6 @@
 import { select, spinner, text } from '@clack/prompts';
 import pc from 'picocolors';
+import type { TokenUsage } from '../infrastructure/ai.js';
 
 export const createSpinner = () => {
   return spinner();
@@ -15,6 +16,34 @@ export const printCommitPreview = (title: string, description?: string): void =>
   }
   console.log(pc.cyan(pc.bold('══════════════════════════════════════')));
   console.log();
+};
+
+export const printGenerationStats = (result: {
+  model: string;
+  keyIndex: number;
+  totalKeys: number;
+  tokens?: TokenUsage;
+  contextLength: number;
+}): void => {
+  const keyInfo =
+    result.totalKeys > 1 ? ` (key #${result.keyIndex + 1} of ${result.totalKeys})` : '';
+  console.log(pc.dim(`  Generated via ${pc.bold(result.model)}${keyInfo}`));
+
+  if (result.tokens) {
+    const p = result.tokens.promptTokens.toLocaleString();
+    const c = result.tokens.completionTokens.toLocaleString();
+    const t = result.tokens.totalTokens.toLocaleString();
+    const chars = result.contextLength.toLocaleString();
+    console.log(
+      pc.dim(
+        `  Context: ${p} tokens (${chars} chars) | Completion: ${c} tokens | Total: ${t} tokens`,
+      ),
+    );
+  } else {
+    const chars = result.contextLength.toLocaleString();
+    const estTokens = Math.round(result.contextLength / 4).toLocaleString();
+    console.log(pc.dim(`  Context length: ${chars} chars (~${estTokens} tokens estimated)`));
+  }
 };
 
 export type RefineAction = 'commit' | 'edit' | 'regenerate' | 'cancel';

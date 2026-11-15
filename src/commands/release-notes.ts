@@ -1,12 +1,14 @@
 import pc from 'picocolors';
 import { ReleaseNotesOutputSchema } from '../core/schemas.js';
-import { generateStructured } from '../infrastructure/ai.js';
+import { GOOGLE_SUMMARY_MODELS, generateStructured } from '../infrastructure/ai.js';
 import { GitClient } from '../infrastructure/git.js';
-import { createSpinner } from '../ui/prompts.js';
+import { createSpinner, printGenerationStats } from '../ui/prompts.js';
 
 export interface ReleaseNotesOptions {
   from?: string;
   to?: string;
+  provider?: 'google' | 'ollama';
+  model?: string;
 }
 
 export const releaseNotesCommand = async (options: ReleaseNotesOptions): Promise<void> => {
@@ -31,15 +33,20 @@ export const releaseNotesCommand = async (options: ReleaseNotesOptions): Promise
   const spinner = createSpinner();
   spinner.start(`Generating release notes (${range ?? 'HEAD'})...`);
 
+  const modelChain = options.model ? [options.model] : GOOGLE_SUMMARY_MODELS;
+
   const response = await generateStructured({
     systemPrompt:
       'You are a Senior Technical Product Manager writing customer-facing release notes. Focus on user value.',
     userPrompt: `Commits in Release:\n${commitsSummary}`,
     schema: ReleaseNotesOutputSchema,
-    modelChain: ['gemini-2.5-flash', 'gemini-flash-latest'],
+    modelChain,
+    ...(options.provider ? { provider: options.provider } : {}),
   });
 
   spinner.stop();
+
+  printGenerationStats(response);
 
   console.log();
   console.log(pc.bold(pc.green(`═══════════ ${response.data.title} ═══════════`)));

@@ -89,7 +89,7 @@ GOOGLE_API_KEY_1=AIzaSyD-fallback-key-1
 
 ```bash
 # Clone repository
-git clone https://github.com/your-username/ai-commit-generator.git
+git clone https://github.com/JamesHendersondev/ai-commit-generator.git
 cd ai-commit-generator
 
 # Install dependencies and build

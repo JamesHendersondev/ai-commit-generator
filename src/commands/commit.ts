@@ -1,8 +1,8 @@
 import pc from 'picocolors';
 import { assembleDiffContext } from '../core/context.js';
-import { autofixCommit } from '../core/lint.js';
+import { autofixCommit, formatCommitTitle } from '../core/lint.js';
 import { type CommitOutput, CommitOutputSchema } from '../core/schemas.js';
-import { generateStructured } from '../infrastructure/ai.js';
+import { COMMIT_MODEL_CHAIN, generateStructured } from '../infrastructure/ai.js';
 import { GitClient } from '../infrastructure/git.js';
 import {
   askAcceptOrRefine,
@@ -10,6 +10,7 @@ import {
   askRegenerationInstruction,
   createSpinner,
   printCommitPreview,
+  printGenerationStats,
 } from '../ui/prompts.js';
 
 export interface CommitCommandOptions {
@@ -63,7 +64,7 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
 
   let userHint = options.message;
   let commitData: CommitOutput | null = null;
-  const modelChain = options.model ? [options.model] : undefined;
+  const modelChain = options.model ? [options.model] : COMMIT_MODEL_CHAIN;
 
   while (!commitData) {
     const genSpinner = createSpinner();
@@ -71,13 +72,15 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
     try {
       const response = await generateStructured({
         systemPrompt:
-          'You are a deterministic Conventional Commit generator. Output valid JSON matching the schema.',
-        userPrompt: `Branch: ${branch}\nRecent: ${recentCommits}\nHint: ${userHint ?? 'None'}\n\nDiff:\n${context.diff}`,
+          'You are a deterministic Git Conventional Commit generator. Return a JSON object with "title" (<= 50 chars) and "description" (plain text body).',
+        userPrompt: `Branch: ${branch}\nRecent:\n${recentCommits}\nHint: ${userHint ?? 'None'}\n\nDiff:\n${context.diff}`,
         schema: CommitOutputSchema,
+        modelChain,
         ...(options.provider ? { provider: options.provider } : {}),
-        ...(modelChain ? { modelChain } : {}),
       });
       genSpinner.stop();
+
+      printGenerationStats(response);
       commitData = autofixCommit(response.data);
     } catch (err: unknown) {
       genSpinner.stop();
@@ -90,17 +93,16 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
   }
 
   while (true) {
-    const title = commitData.scope
-      ? `${commitData.type}(${commitData.scope}): ${commitData.subject}`
-      : `${commitData.type}: ${commitData.subject}`;
-    const fullMessage = commitData.body ? `${title}\n\n${commitData.body}` : title;
+    const title = formatCommitTitle(commitData);
+    const bodyText = commitData.body || commitData.description || '';
+    const fullMessage = bodyText ? `${title}\n\n${bodyText}` : title;
 
     if (options.json) {
-      console.log(JSON.stringify({ title, description: commitData.body }));
+      console.log(JSON.stringify({ title, description: bodyText }));
       return;
     }
 
-    printCommitPreview(title, commitData.body);
+    printCommitPreview(title, bodyText);
 
     const action = await askAcceptOrRefine();
 
@@ -129,7 +131,7 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
     }
 
     if (action === 'edit') {
-      const edited = await askManualEdit(title, commitData.body);
+      const edited = await askManualEdit(title, bodyText);
       const parts = edited.title.split(':');
       const prefix = parts[0]?.trim() ?? 'chore';
       const subject = parts.slice(1).join(':').trim() || edited.title;
@@ -142,6 +144,7 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
       const scope = scopeMatch?.[2];
 
       commitData = autofixCommit({
+        title: edited.title,
         type: validCommitType,
         ...(scope ? { scope } : {}),
         subject,
@@ -155,13 +158,16 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
       const genSpinner = createSpinner();
       genSpinner.start('Regenerating commit message...');
       const response = await generateStructured({
-        systemPrompt: 'You are a deterministic Conventional Commit generator.',
+        systemPrompt:
+          'You are a deterministic Git Conventional Commit generator. Return a JSON object with "title" and "description".',
         userPrompt: `Branch: ${branch}\nHint: ${userHint}\n\nDiff:\n${context.diff}`,
         schema: CommitOutputSchema,
+        modelChain,
         ...(options.provider ? { provider: options.provider } : {}),
-        ...(modelChain ? { modelChain } : {}),
       });
       genSpinner.stop();
+
+      printGenerationStats(response);
       commitData = autofixCommit(response.data);
     }
   }

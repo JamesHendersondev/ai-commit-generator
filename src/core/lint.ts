@@ -3,11 +3,38 @@ import type { CommitOutput } from './schemas.js';
 export const COMMIT_REGEX =
   /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?: [a-z]/;
 
-export const lintCommit = (commit: CommitOutput): string[] => {
-  const errors: string[] = [];
-  const title = commit.scope
+const VALID_TYPES = [
+  'feat',
+  'fix',
+  'docs',
+  'style',
+  'refactor',
+  'perf',
+  'test',
+  'build',
+  'ci',
+  'chore',
+  'revert',
+] as const;
+
+type CommitType = (typeof VALID_TYPES)[number];
+
+const isCommitType = (val: string): val is CommitType => {
+  return VALID_TYPES.includes(val as CommitType);
+};
+
+export const formatCommitTitle = (commit: CommitOutput): string => {
+  if (commit.title?.trim()) {
+    return commit.title.trim();
+  }
+  return commit.scope
     ? `${commit.type}(${commit.scope}): ${commit.subject}`
     : `${commit.type}: ${commit.subject}`;
+};
+
+export const lintCommit = (commit: CommitOutput): string[] => {
+  const errors: string[] = [];
+  const title = formatCommitTitle(commit);
 
   if (!COMMIT_REGEX.test(title)) {
     errors.push('Title must match type(scope): lowercase subject format');
@@ -18,8 +45,10 @@ export const lintCommit = (commit: CommitOutput): string[] => {
   if (title.endsWith('.')) {
     errors.push('Title must not end with a period.');
   }
-  if (commit.body) {
-    const lines = commit.body.split('\n');
+
+  const bodyText = commit.body ?? commit.description ?? '';
+  if (bodyText) {
+    const lines = bodyText.split('\n');
     const invalidLine = lines.find((l) => l.length > 72);
     if (invalidLine) {
       errors.push(`Description line exceeds 72 characters: "${invalidLine.slice(0, 30)}..."`);
@@ -54,16 +83,37 @@ export const wrapDescription = (text: string, maxLineLength = 72): string => {
 };
 
 export const autofixCommit = (commit: CommitOutput): CommitOutput => {
-  let subject = commit.subject.trim();
-  if (subject.endsWith('.')) subject = subject.slice(0, -1);
-  if (subject.length > 0) {
+  const title = commit.title?.trim();
+  let type = commit.type;
+  let scope = commit.scope;
+  let subject = commit.subject?.trim();
+
+  if (title) {
+    const match = title.match(/^([a-z]+)(?:\(([a-z0-9-]+)\))?:\s*(.+)$/i);
+    if (match) {
+      const rawType = match[1]?.toLowerCase() ?? '';
+      type = isCommitType(rawType) ? rawType : type;
+      scope = match[2] ?? scope;
+      subject = match[3]?.trim();
+    }
+  }
+
+  if (subject) {
+    if (subject.endsWith('.')) subject = subject.slice(0, -1);
     subject = subject[0]?.toLowerCase() + subject.slice(1);
   }
 
-  const wrappedBody = wrapDescription(commit.body);
+  const rawBody = commit.body || commit.description || '';
+  const wrappedBody = wrapDescription(rawBody);
+
+  const formattedTitle =
+    type && subject ? (scope ? `${type}(${scope}): ${subject}` : `${type}: ${subject}`) : title;
 
   return {
     ...commit,
+    title: formattedTitle,
+    type,
+    scope,
     subject,
     body: wrappedBody,
   };
