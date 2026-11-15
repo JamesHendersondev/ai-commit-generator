@@ -1,5 +1,9 @@
 import { Command } from 'commander';
+import { changelogCommand } from './commands/changelog.js';
 import { commitCommand } from './commands/commit.js';
+import { installHookCommand, uninstallHookCommand } from './commands/hook.js';
+import { releaseNotesCommand } from './commands/release-notes.js';
+import { summaryCommand } from './commands/summary.js';
 
 const program = new Command();
 
@@ -28,6 +32,59 @@ program
       process.exit(1);
     }
   });
+
+program
+  .command('summary')
+  .description('Generate PR summary comparing current branch against target')
+  .option('-t, --target <branch>', 'Target branch', 'main')
+  .option('--json', 'Output JSON format only', false)
+  .action(async (opts) => {
+    try {
+      await summaryCommand({ target: opts.target, json: opts.json });
+    } catch (err: unknown) {
+      console.error('Error generating summary:', err instanceof Error ? err.message : err);
+      process.exit(1);
+    }
+  });
+
+program
+  .command('changelog')
+  .description('Generate structured CHANGELOG.md from git history range')
+  .option('--from <tag>', 'Starting tag/ref')
+  .option('--to <ref>', 'Ending ref (default HEAD)')
+  .option('-w, --write', 'Write to CHANGELOG.md directly', false)
+  .action(async (opts) => {
+    try {
+      await changelogCommand({ from: opts.from, to: opts.to, write: opts.write });
+    } catch (err: unknown) {
+      console.error('Error generating changelog:', err instanceof Error ? err.message : err);
+      process.exit(1);
+    }
+  });
+
+program
+  .command('release-notes')
+  .description('Generate customer-facing release notes from commit history range')
+  .option('--from <tag>', 'Starting tag/ref')
+  .option('--to <ref>', 'Ending ref (default HEAD)')
+  .action(async (opts) => {
+    try {
+      await releaseNotesCommand({ from: opts.from, to: opts.to });
+    } catch (err: unknown) {
+      console.error('Error generating release notes:', err instanceof Error ? err.message : err);
+      process.exit(1);
+    }
+  });
+
+const hook = program.command('hook').description('Manage git hook integration');
+hook
+  .command('install')
+  .description('Install non-recursive prepare-commit-msg hook')
+  .action(installHookCommand);
+hook
+  .command('uninstall')
+  .description('Uninstall prepare-commit-msg hook')
+  .action(uninstallHookCommand);
 
 program
   .command('doctor')
