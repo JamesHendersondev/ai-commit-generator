@@ -48,16 +48,22 @@ export const getGoogleApiKeys = (): string[] => {
   return [...keys];
 };
 
-// Model Tiering: Lighter for commits, heavier for PR summaries
 export const GOOGLE_COMMIT_MODELS: readonly string[] = [
   'gemini-flash-lite-latest',
-  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash-lite',
 ];
 
 export const GOOGLE_SUMMARY_MODELS: readonly string[] = [
   'gemini-2.5-flash',
   'gemini-flash-latest',
-  'gemini-2.5-pro',
+  'gemini-3-flash-preview',
+  'gemini-3.5-flash',
+  'gemini-3.6-flash',
+  'gemini-3.7-flash',
+  'gemini-3.8-flash',
 ];
 
 export const checkOllamaStatus = async (
@@ -89,9 +95,7 @@ export const tryParseAndValidateJson = <T extends z.ZodType>(
       const obj = JSON.parse(rawStr);
       const parsed = schema.safeParse(obj);
       if (parsed.success) return parsed.data;
-    } catch {
-      // JSON parse failed
-    }
+    } catch {}
     return null;
   };
 
@@ -178,7 +182,6 @@ export const generateOllamaStructured = async <T extends z.ZodType>(
 export const generateStructured = async <T extends z.ZodType>(
   options: GenerateStructuredOptions<T>,
 ): Promise<StructuredResult<T>> => {
-  // OLLAMA IS THE ABSOLUTE DEFAULT unless explicitly overridden to 'google'
   const configuredProvider = process.env.AI_PROVIDER?.toLowerCase();
   const provider = options.provider ?? (configuredProvider === 'google' ? 'google' : 'ollama');
 
@@ -186,7 +189,6 @@ export const generateStructured = async <T extends z.ZodType>(
     return generateOllamaStructured(options);
   }
 
-  // Google Gemini Provider (Cloud Execution)
   const keys = getGoogleApiKeys();
   if (keys.length === 0) {
     throw new Error(

@@ -1,5 +1,6 @@
+# filepath: scripts/aic.sh
 # ==============================================================================
-# aic - Debian/Linux Bash Automation for ai-commit v4
+# aic - Debian/Linux Bash Function for ai-commit v4
 # ==============================================================================
 aic() {
     if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
@@ -15,21 +16,26 @@ aic() {
         echo ""
         echo "Options:"
         echo "  -m, --message <msg>   Extra instruction hint for the AI model"
-        echo "  -a, --all             Auto-stage all tracked and untracked changes"
-        echo "  -p, --provider <p>    AI Provider: 'ollama' (default, private) or 'google'"
-        echo "  --model <name>        Model override (e.g. llama3, gemini-2.0-flash)"
+        echo "  -a, --all             Auto-stage all tracked and untracked changes before generating"
+        echo "  -p, --provider <p>    AI Provider: 'ollama' (default, 100% private) or 'google'"
+        echo "  --model <name>        Explicit model override (e.g. llama3, gemini-2.0-flash)"
         echo "  -t, --target <branch> Target branch for summary (default: main)"
-        echo "  -c, --clip            Pipe output into system clipboard"
-        echo "  --dry-run             Preview generated message without committing"
+        echo "  -c, --clip            Pipe output into system clipboard (wl-copy, xclip, or pbcopy)"
+        echo "  --dry-run             Preview generated commit without committing"
         echo "  --json                Output raw JSON only"
         return 0
     fi
 
-    # Project directory resolution
+    # Project path resolution (overridable via environment)
     local project_dir="${AICOMMIT_DIR:-$HOME/dev/ai-commit-generator}"
     local entrypoint="${AICOMMIT_ENTRY:-$project_dir/dist/cli.mjs}"
 
-    # Auto-build verification
+    if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        echo -e "\033[33mNot a git repository.\033[0m"
+        return 1
+    fi
+
+    # Auto-compile check
     if [ ! -f "$entrypoint" ]; then
         if [ -d "$project_dir" ]; then
             echo -e "\033[36m[*] ai-commit binary missing. Building project...\033[0m"
@@ -47,8 +53,7 @@ aic() {
         fi
     fi
 
-    # Clipboard copy helper detection
-    _aic_copy() {
+    _aic_clipboard() {
         if command -v wl-copy >/dev/null 2>&1; then
             wl-copy
         elif command -v xclip >/dev/null 2>&1; then
@@ -110,7 +115,6 @@ aic() {
         esac
     done
 
-    # Assemble arguments
     local -a args=("$entrypoint" "$action")
     [ "$stage_all" -eq 1 ] && args+=("--all")
     [ -n "$message" ] && args+=("-m" "$message")
@@ -128,7 +132,7 @@ aic() {
         captured=$(node "${args[@]}" | tee /dev/tty)
         clean=$(printf "%s" "$captured" | sed -E 's/\x1B\[[0-9;]*[a-zA-Z]//g')
         if [ -n "$clean" ]; then
-            printf "%s" "$clean" | _aic_copy
+            printf "%s" "$clean" | _aic_clipboard
             echo -e "\n\033[90m[Output copied to clipboard]\033[0m"
         fi
     else

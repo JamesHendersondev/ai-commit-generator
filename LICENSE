@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 James Armstrong
+Copyright (c) 2026 James Henderson
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -21,15 +21,25 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-SECURITY & THIRD-PARTY AI NOTICE (USE AT YOUR OWN RISK)
+SECURITY & THIRD-PARTY AI PRIVACY DISCLAIMER (USE AT YOUR OWN RISK)
 ==============================================================================
-This software interfaces with artificial intelligence engines (local and cloud).
-When using third-party cloud providers (including Google Gemini / AI Studio),
-code diffs, repository structure, file paths, and comments are transmitted
-over external networks to third-party servers.
+By default, this software operates locally using Ollama (air-gapped from
+third-party servers).
 
-Users are strictly advised that transmitting proprietary, secret, or sensitive
-code to cloud providers carries inherent risks of data exposure or retention.
-The authors and copyright holders assume no liability for code leaks, data loss,
-accidental commits, secret exposures, or damages resulting from the use of
-this software. Use local inference (Ollama) for sensitive codebases.
+If the user explicitly configures or invokes external cloud providers (including
+Google Gemini / Google AI Studio), repository diffs, file names, directory trees,
+and source code logic are transmitted over the public internet to third-party
+cloud infrastructure.
+
+USERS ARE EXPRESSLY WARNED THAT TRANSMITTING PROPRIETARY, CONFIDENTIAL, OR
+COMMERCIAL CODE TO THIRD-PARTY CLOUD SERVERS CARRIES INHERENT RISKS OF DATA
+RETENTION, LOGGING, INSPECTION, OR RE-TRAINING BY CLOUD PROVIDERS.
+
+THE AUTHORS AND COPYRIGHT HOLDERS EXPRESSLY DISCLAIM ALL LIABILITY FOR:
+
+1. Codebase leaks or unauthorized access to transmitted source code.
+2. Exposure of confidential tokens, keys, or proprietary algorithms.
+3. Accidental commits, data destruction, or git history corruption.
+
+YOU USE THIRD-PARTY CLOUD AI PROVIDERS AT YOUR OWN RISK. FOR ALL PROPRIETARY OR
+SENSITIVE REPOSITORIES, USE LOCAL OLLAMA INFERENCE.

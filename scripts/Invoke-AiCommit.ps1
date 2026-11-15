@@ -4,13 +4,13 @@
 
 .DESCRIPTION
     Automates Conventional Commit generation, PR summaries, changelogs, and release notes
-    using local Ollama or Google Gemini with clipboard piping.
+    using local Ollama (default) or Google Gemini with clipboard piping.
 
 .EXAMPLE
     aic
-    aic -m "fix token refresh on session timeout"
+    aic -m "fix session race condition"
     aic -All
-    aic -Provider ollama -Model llama3
+    aic -Provider google
     aic summary -Target main -Clip
     aic doctor
 #>
@@ -29,7 +29,7 @@ function Invoke-AiCommit {
         [switch]$All,
 
         [Alias("p")]
-        [ValidateSet("google", "ollama")]
+        [ValidateSet("ollama", "google")]
         [string]$Provider,
 
         [string]$Model,
