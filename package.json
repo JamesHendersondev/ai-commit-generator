@@ -25,22 +25,22 @@
     "check": "biome check --write ."
   },
   "dependencies": {
-    "@ai-sdk/google": "^1.2.22",
-    "@ai-sdk/openai-compatible": "^0.1.17",
-    "@clack/prompts": "^0.9.1",
-    "ai": "^4.3.19",
-    "commander": "^13.1.0",
-    "dotenv": "^16.6.1",
-    "execa": "^9.6.1",
+    "@ai-sdk/google": "^4.0.121",
+    "@ai-sdk/openai-compatible": "^3.0.92",
+    "@clack/prompts": "^1.9.0",
+    "ai": "^7.0.173",
+    "commander": "^15.1.0",
+    "dotenv": "^18.0.10",
+    "execa": "^10.2.1",
     "picocolors": "^1.1.1",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^1.9.4",
-    "@types/node": "^22.20.5",
-    "tsdown": "^0.6.10",
+    "@biomejs/biome": "^2.6.7",
+    "@types/node": "^26.6.6",
+    "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3",
-    "vitest": "^3.2.7"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
   }
 }
