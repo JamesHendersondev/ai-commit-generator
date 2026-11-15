@@ -1,3 +1,4 @@
+// filepath: src/infrastructure/ai.ts
 import { GoogleGenAI } from '@google/genai';
 import type { z } from 'zod';
 
@@ -13,10 +14,10 @@ export interface GenerateStructuredOptions<T extends z.ZodType> {
   systemPrompt: string;
   userPrompt: string;
   schema: T;
-  modelChain?: readonly string[];
-  provider?: 'google' | 'ollama';
-  ollamaBaseUrl?: string;
-  onProgress?: (update: ModelAttemptUpdate) => void;
+  modelChain?: readonly string[] | undefined;
+  provider?: 'google' | 'ollama' | undefined;
+  ollamaBaseUrl?: string | undefined;
+  onProgress?: ((update: ModelAttemptUpdate) => void) | undefined;
 }
 
 export interface TokenUsage {
