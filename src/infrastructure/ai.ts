@@ -1,4 +1,3 @@
-// filepath: src/infrastructure/ai.ts
 import { GoogleGenAI } from '@google/genai';
 import type { z } from 'zod';
 
@@ -49,14 +48,20 @@ export const getGoogleApiKeys = (): string[] => {
   return [...keys];
 };
 
-export const DEFAULT_MODEL_CHAIN: readonly string[] = [
+// Model Tiering: Lighter for commits, heavier for PR summaries
+export const GOOGLE_COMMIT_MODELS: readonly string[] = [
+  'gemini-flash-lite-latest',
+  'gemini-2.5-flash',
+];
+
+export const GOOGLE_SUMMARY_MODELS: readonly string[] = [
   'gemini-2.5-flash',
   'gemini-flash-latest',
-  'gemini-flash-lite-latest',
+  'gemini-2.5-pro',
 ];
 
 export const checkOllamaStatus = async (
-  baseUrl = 'http://localhost:11434',
+  baseUrl = process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434',
 ): Promise<{ online: boolean; models: string[] }> => {
   try {
     const res = await fetch(`${baseUrl}/api/tags`, { method: 'GET' });
@@ -106,7 +111,11 @@ export const generateOllamaStructured = async <T extends z.ZodType>(
   options: GenerateStructuredOptions<T>,
 ): Promise<StructuredResult<T>> => {
   const baseUrl = options.ollamaBaseUrl ?? process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434';
-  const modelName = options.modelChain?.[0] ?? process.env.OLLAMA_MODEL ?? 'llama3';
+  const modelName =
+    options.modelChain?.[0] ??
+    process.env.OLLAMA_MODEL ??
+    process.env.OLLAMA_COMMIT_MODEL ??
+    'llama3';
   const contextLength = (options.systemPrompt || '').length + (options.userPrompt || '').length;
 
   options.onProgress?.({
@@ -132,7 +141,7 @@ export const generateOllamaStructured = async <T extends z.ZodType>(
     });
 
     if (!res.ok) {
-      throw new Error(`Ollama request failed with status HTTP ${res.status}: ${res.statusText}`);
+      throw new Error(`Ollama request failed with HTTP ${res.status}: ${res.statusText}`);
     }
 
     const json = (await res.json()) as { message?: { content?: string } };
@@ -161,7 +170,7 @@ export const generateOllamaStructured = async <T extends z.ZodType>(
       error: message,
     });
     throw new Error(
-      `Ollama generation failed: ${message}. Make sure Ollama is running at ${baseUrl}.`,
+      `Ollama local generation failed: ${message}.\nMake sure Ollama is running locally at ${baseUrl} or set AI_PROVIDER=google in .env to use cloud mode.`,
     );
   }
 };
@@ -169,22 +178,25 @@ export const generateOllamaStructured = async <T extends z.ZodType>(
 export const generateStructured = async <T extends z.ZodType>(
   options: GenerateStructuredOptions<T>,
 ): Promise<StructuredResult<T>> => {
-  const provider = options.provider ?? (process.env.AI_PROVIDER === 'ollama' ? 'ollama' : 'google');
+  // OLLAMA IS THE ABSOLUTE DEFAULT unless explicitly overridden to 'google'
+  const configuredProvider = process.env.AI_PROVIDER?.toLowerCase();
+  const provider = options.provider ?? (configuredProvider === 'google' ? 'google' : 'ollama');
 
   if (provider === 'ollama') {
     return generateOllamaStructured(options);
   }
 
+  // Google Gemini Provider (Cloud Execution)
   const keys = getGoogleApiKeys();
   if (keys.length === 0) {
     throw new Error(
-      'No GOOGLE_API_KEY configured in environment (.env). Pass --provider ollama to use local inference.',
+      'Google Gemini selected, but no GOOGLE_API_KEY was found in .env.\nAdd GOOGLE_API_KEY to your .env or omit --provider to use private local Ollama.',
     );
   }
 
   const contextLength = (options.systemPrompt || '').length + (options.userPrompt || '').length;
   let lastError = '';
-  const chain = options.modelChain ?? DEFAULT_MODEL_CHAIN;
+  const chain = options.modelChain ?? GOOGLE_COMMIT_MODELS;
 
   for (const model of chain) {
     for (let i = 0; i < keys.length; i += 1) {
