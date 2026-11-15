@@ -1,8 +1,7 @@
-import { cancel, intro, note, outro } from '@clack/prompts';
 import pc from 'picocolors';
 import { assembleDiffContext } from '../core/context.js';
-import { autofixCommit, lintCommit } from '../core/lint.js';
-import { CommitOutputSchema } from '../core/schemas.js';
+import { autofixCommit } from '../core/lint.js';
+import { type CommitOutput, CommitOutputSchema } from '../core/schemas.js';
 import { generateStructured } from '../infrastructure/ai.js';
 import { GitClient } from '../infrastructure/git.js';
 import {
@@ -19,6 +18,26 @@ export interface CommitCommandOptions {
   dryRun?: boolean;
   json?: boolean;
 }
+
+const VALID_TYPES = [
+  'feat',
+  'fix',
+  'docs',
+  'style',
+  'refactor',
+  'perf',
+  'test',
+  'build',
+  'ci',
+  'chore',
+  'revert',
+] as const;
+
+type CommitType = (typeof VALID_TYPES)[number];
+
+const isCommitType = (val: string): val is CommitType => {
+  return VALID_TYPES.includes(val as CommitType);
+};
 
 export const commitCommand = async (options: CommitCommandOptions): Promise<void> => {
   const git = new GitClient(process.cwd());
@@ -41,13 +60,7 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
   const initialTreeHash = await git.getWriteTree();
 
   let userHint = options.message;
-  let commitData: {
-    type: string;
-    scope?: string;
-    subject: string;
-    body: string;
-    breaking?: string;
-  } | null = null;
+  let commitData: CommitOutput | null = null;
 
   while (!commitData) {
     const genSpinner = createSpinner();
@@ -65,6 +78,10 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
       genSpinner.stop();
       throw err;
     }
+  }
+
+  if (!commitData) {
+    throw new Error('Failed to produce commit message.');
   }
 
   while (true) {
@@ -113,9 +130,15 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
       const subject = parts.slice(1).join(':').trim() || edited.title;
       const scopeMatch = prefix.match(/^([a-z]+)\(([a-z0-9-]+)\)$/);
 
+      const rawType = scopeMatch ? scopeMatch[1] : prefix;
+      const validCommitType: CommitType = isCommitType(rawType ?? '')
+        ? (rawType as CommitType)
+        : 'chore';
+      const scope = scopeMatch?.[2];
+
       commitData = autofixCommit({
-        type: scopeMatch ? (scopeMatch[1] as any) : (prefix as any),
-        scope: scopeMatch ? scopeMatch[2] : undefined,
+        type: validCommitType,
+        ...(scope ? { scope } : {}),
         subject,
         body: edited.body,
       });

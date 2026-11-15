@@ -1,5 +1,4 @@
-import { confirm, select, text } from '@clack/prompts';
-import { spinner } from '@clack/prompts';
+import { select, spinner, text } from '@clack/prompts';
 import pc from 'picocolors';
 
 export const createSpinner = () => {
@@ -42,7 +41,7 @@ export const askManualEdit = async (
   const title = await text({
     message: 'Commit Title:',
     initialValue: initialTitle,
-    validate: (val) => (val.trim() ? undefined : 'Title cannot be empty'),
+    validate: (val) => (val?.trim() ? undefined : 'Title cannot be empty'),
   });
 
   const body = await text({
