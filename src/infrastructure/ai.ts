@@ -58,12 +58,8 @@ export const COMMIT_MODEL_CHAIN: readonly string[] = [
 
 export const SUMMARY_MODEL_CHAIN: readonly string[] = [
   'gemini-2.5-flash',
-  'gemini-flash-latest',
-  'gemini-3-flash-preview',
   'gemini-3.5-flash',
   'gemini-3.6-flash',
-  'gemini-3.7-flash',
-  'gemini-3.8-flash',
 ];
 
 export const GOOGLE_COMMIT_MODELS = COMMIT_MODEL_CHAIN;
