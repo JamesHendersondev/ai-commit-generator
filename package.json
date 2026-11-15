@@ -1,0 +1,46 @@
+{
+  "name": "ai-commit-gen",
+  "version": "4.0.0",
+  "description": "Deterministic, token-efficient AI Conventional Commit and PR generator",
+  "type": "module",
+  "bin": {
+    "ai-commit": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "biome format --write .",
+    "lint": "biome lint --write .",
+    "check": "biome check --write ."
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^1.2.22",
+    "@ai-sdk/openai-compatible": "^0.1.17",
+    "@clack/prompts": "^0.9.1",
+    "ai": "^4.3.19",
+    "commander": "^13.1.0",
+    "dotenv": "^16.6.1",
+    "execa": "^9.6.1",
+    "picocolors": "^1.1.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^22.20.5",
+    "tsdown": "^0.6.10",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
