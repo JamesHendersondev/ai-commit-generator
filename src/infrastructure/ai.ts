@@ -266,7 +266,12 @@ export const generateStructured = async <T extends z.ZodType>(
           error: lastError,
         });
 
-        if (lastError.includes('404') || lastError.includes('NOT_FOUND')) {
+        if (
+          lastError.includes('404') ||
+          lastError.includes('NOT_FOUND') ||
+          lastError.includes('400') ||
+          lastError.includes('INVALID_ARGUMENT')
+        ) {
           break;
         }
       }

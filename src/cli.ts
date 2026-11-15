@@ -14,8 +14,12 @@ const program = new Command();
 program
   .name('ai-commit')
   .description('Deterministic, token-efficient AI Conventional Commit and PR generator')
-  .version('4.0.0')
-  .option('-a, --all', 'Stage all tracked changes before analysis', false)
+  .version('4.0.0');
+
+program
+  .command('generate', { isDefault: true })
+  .description('Generate a Conventional Commit message for staged changes')
+  .option('-a, --all', 'Stage all tracked and untracked changes before analysis', false)
   .option('-m, --message <msg>', 'Provide extra context or instruction hint')
   .option('-p, --provider <provider>', 'AI provider (google | ollama)')
   .option('--model <model>', 'Explicit model override (e.g. llama3, gemini-flash-lite-latest)')
@@ -38,38 +42,20 @@ program
   });
 
 program
-  .command('generate')
-  .description('Generate a Conventional Commit message for staged changes')
-  .option('-a, --all', 'Stage all tracked changes before analysis', false)
-  .option('-m, --message <msg>', 'Provide extra context or instruction hint')
-  .option('-p, --provider <provider>', 'AI provider (google | ollama)')
-  .option('--model <model>', 'Explicit model override')
-  .option('--dry-run', 'Preview commit without executing git commit', false)
-  .option('--json', 'Output JSON format only', false)
-  .action(async (opts) => {
-    try {
-      await commitCommand({
-        all: opts.all,
-        message: opts.message,
-        provider: opts.provider,
-        model: opts.model,
-        dryRun: opts.dryRun,
-        json: opts.json,
-      });
-    } catch (err: unknown) {
-      console.error('Error generating commit:', err instanceof Error ? err.message : err);
-      process.exit(1);
-    }
-  });
-
-program
   .command('summary')
   .description('Generate PR summary comparing current branch against target')
   .option('-t, --target <branch>', 'Target branch', 'main')
+  .option('-p, --provider <provider>', 'AI provider (google | ollama)')
+  .option('--model <model>', 'Explicit model override')
   .option('--json', 'Output JSON format only', false)
   .action(async (opts) => {
     try {
-      await summaryCommand({ target: opts.target, json: opts.json });
+      await summaryCommand({
+        target: opts.target,
+        provider: opts.provider,
+        model: opts.model,
+        json: opts.json,
+      });
     } catch (err: unknown) {
       console.error('Error generating summary:', err instanceof Error ? err.message : err);
       process.exit(1);
@@ -100,9 +86,16 @@ program
   .description('Generate customer-facing release notes from commit history range')
   .option('--from <tag>', 'Starting tag/ref')
   .option('--to <ref>', 'Ending ref (default HEAD)')
+  .option('-p, --provider <provider>', 'AI provider (google | ollama)')
+  .option('--model <model>', 'Explicit model override')
   .action(async (opts) => {
     try {
-      await releaseNotesCommand({ from: opts.from, to: opts.to });
+      await releaseNotesCommand({
+        from: opts.from,
+        to: opts.to,
+        provider: opts.provider,
+        model: opts.model,
+      });
     } catch (err: unknown) {
       console.error('Error generating release notes:', err instanceof Error ? err.message : err);
       process.exit(1);

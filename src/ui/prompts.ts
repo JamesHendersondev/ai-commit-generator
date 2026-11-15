@@ -3,6 +3,17 @@ import pc from 'picocolors';
 import type { TokenUsage } from '../infrastructure/ai.js';
 
 export const createSpinner = () => {
+  if (!process.stdout.isTTY) {
+    return {
+      start: (msg?: string) => {
+        if (msg) console.error(pc.cyan(`⏳ ${msg}`));
+      },
+      message: (_msg?: string) => {},
+      stop: (msg?: string) => {
+        if (msg) console.error(pc.green(`✔ ${msg}`));
+      },
+    };
+  }
   return spinner();
 };
 

@@ -15,7 +15,7 @@ export const loadEnvironment = (): void => {
 
   for (const p of candidates) {
     if (fs.existsSync(p)) {
-      dotenv.config({ path: p });
+      dotenv.config({ path: p, quiet: true });
     }
   }
 };

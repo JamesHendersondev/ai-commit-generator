@@ -1,6 +1,7 @@
 import pc from 'picocolors';
+import { assembleBranchDiffContext } from '../core/context.js';
 import { SummaryOutputSchema } from '../core/schemas.js';
-import { GOOGLE_SUMMARY_MODELS, generateStructured } from '../infrastructure/ai.js';
+import { SUMMARY_MODEL_CHAIN, generateStructured } from '../infrastructure/ai.js';
 import { GitClient } from '../infrastructure/git.js';
 import { createSpinner, printGenerationStats } from '../ui/prompts.js';
 
@@ -20,7 +21,8 @@ export const summaryCommand = async (options: SummaryCommandOptions): Promise<vo
 
   const target = options.target ?? 'main';
   const branch = await git.getBranch();
-  const diff = await git.diffAgainst(target);
+
+  const { diff, truncated } = await assembleBranchDiffContext(git, target);
   const commits = await git.commitsAgainst(target);
 
   if (!diff.trim()) {
@@ -28,20 +30,35 @@ export const summaryCommand = async (options: SummaryCommandOptions): Promise<vo
     return;
   }
 
-  const spinner = createSpinner();
-  spinner.start(`Generating PR summary comparing ${branch} -> ${target}...`);
+  const systemPrompt =
+    'You are an Expert Staff Software Engineer writing concise, evidence-based Pull Request summaries. Output valid JSON matching the schema.';
+  const userPrompt = `Source Branch: ${branch}\nTarget Branch: ${target}\nCommits:\n${commits}\n\nDiff:\n${diff}`;
+  const totalChars = systemPrompt.length + userPrompt.length;
 
-  const modelChain = options.model ? [options.model] : GOOGLE_SUMMARY_MODELS;
+  const spinner = createSpinner();
+  spinner.start(
+    `Summarizing ${branch} -> ${target} (context: ${totalChars.toLocaleString()} chars${truncated ? ', truncated' : ''})...`,
+  );
+
+  const modelChain = options.model ? [options.model] : SUMMARY_MODEL_CHAIN;
 
   const response = await generateStructured({
-    systemPrompt:
-      'You are an Expert Staff Software Engineer writing concise, evidence-based Pull Request summaries.',
-    userPrompt: `Source Branch: ${branch}\nTarget Branch: ${target}\nCommits:\n${commits}\n\nDiff:\n${diff}`,
+    systemPrompt,
+    userPrompt,
     schema: SummaryOutputSchema,
     modelChain,
     ...(options.provider ? { provider: options.provider } : {}),
-    onProgress: (u) =>
-      spinner.message(`[${u.model} | Key #${u.keyIndex + 1}/${u.totalKeys}] Analyzing...`),
+    onProgress: (u) => {
+      if (u.status === 'trying') {
+        spinner.message(
+          `[${u.model} | Key #${u.keyIndex + 1}/${u.totalKeys}] Summarizing ${branch} -> ${target} (${totalChars.toLocaleString()} chars)...`,
+        );
+      } else if (u.status === 'failed') {
+        spinner.message(
+          `[${u.model} | Key #${u.keyIndex + 1}/${u.totalKeys}] failed. Switching...`,
+        );
+      }
+    },
   });
 
   spinner.stop();
@@ -54,18 +71,30 @@ export const summaryCommand = async (options: SummaryCommandOptions): Promise<vo
   }
 
   console.log();
-  console.log(pc.green(pc.bold(`## ${response.data.title}`)));
+  console.log(pc.green(pc.bold('═══════════ PR Summary ═══════════')));
+  console.log(pc.bold(response.data.title));
   console.log();
-  console.log(pc.bold('### Overview'));
+  console.log(pc.bold('## Overview'));
   console.log(response.data.overview);
   console.log();
-  console.log(pc.bold('### Key Changes'));
+  console.log(pc.bold('## Key Changes'));
   for (const change of response.data.keyChanges) {
     console.log(`- ${change}`);
+  }
+  if (response.data.testing) {
+    console.log();
+    console.log(pc.bold('## Testing'));
+    console.log(response.data.testing);
+  }
+  if (response.data.reviewerNotes) {
+    console.log();
+    console.log(pc.bold('## Reviewer Notes'));
+    console.log(response.data.reviewerNotes);
   }
   if (response.data.breaking) {
     console.log();
     console.log(pc.red(pc.bold('⚠ BREAKING CHANGES DETECTED')));
   }
+  console.log(pc.green(pc.bold('══════════════════════════════════')));
   console.log();
 };

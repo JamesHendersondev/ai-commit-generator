@@ -164,3 +164,53 @@ export const assembleDiffContext = async (
     rawStagedCount: stagedFiles.length,
   };
 };
+
+export const assembleBranchDiffContext = async (
+  git: GitClient,
+  target: string,
+  options: DiffBudgetOptions = {},
+): Promise<{ diff: string; characterCount: number; truncated: boolean }> => {
+  const maxChars = options.maxChars ?? 200_000;
+  const maxLockLines = options.maxLockfileLines ?? 100;
+
+  const excludePatterns = [
+    ...LOCK_FILES,
+    '*.lock',
+    ...OMIT_CONTENT_EXTENSIONS.map((ext) => `*${ext}`),
+  ];
+
+  const rawTextDiff = await git.diffAgainst(target, excludePatterns);
+
+  const lockfileEntries: string[] = [];
+  for (const lock of LOCK_FILES) {
+    const lockDiff = await git.getLockfileDiff(lock, false, target);
+    if (!lockDiff) continue;
+
+    const lines = lockDiff.split('\n');
+    if (lines.length <= maxLockLines) {
+      lockfileEntries.push(lockDiff);
+    } else {
+      const head = lines.slice(0, maxLockLines).join('\n');
+      const omitted = lines.length - maxLockLines;
+      lockfileEntries.push(
+        `${head}\n\n... [${lock} diff truncated: ${maxLockLines} of ${lines.length} lines shown (${omitted} lines omitted to save tokens).]`,
+      );
+    }
+  }
+
+  const combined = [rawTextDiff, lockfileEntries.join('\n\n')].filter(Boolean).join('\n\n');
+  const { redactedText } = redactSecrets(combined);
+
+  let finalDiff = redactedText;
+  let truncated = false;
+  if (finalDiff.length > maxChars) {
+    finalDiff = `${finalDiff.slice(0, maxChars)}\n\n... [BRANCH DIFF TRUNCATED: Exceeded character budget of ${maxChars.toLocaleString()} chars. Remaining diff omitted.]`;
+    truncated = true;
+  }
+
+  return {
+    diff: finalDiff,
+    characterCount: finalDiff.length,
+    truncated,
+  };
+};
