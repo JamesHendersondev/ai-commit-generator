@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { changelogCommand } from './commands/changelog.js';
 import { commitCommand } from './commands/commit.js';
+import { doctorCommand } from './commands/doctor.js';
 import { installHookCommand, uninstallHookCommand } from './commands/hook.js';
 import { releaseNotesCommand } from './commands/release-notes.js';
 import { summaryCommand } from './commands/summary.js';
@@ -17,6 +18,8 @@ program
   .description('Generate a Conventional Commit message for staged changes')
   .option('-a, --all', 'Stage all tracked changes before analysis', false)
   .option('-m, --message <msg>', 'Provide extra context or instruction hint')
+  .option('-p, --provider <provider>', 'AI provider (google | ollama)')
+  .option('--model <model>', 'Explicit model override (e.g. llama3, gemini-2.0-flash)')
   .option('--dry-run', 'Preview commit without executing git commit', false)
   .option('--json', 'Output JSON format only', false)
   .action(async (opts) => {
@@ -24,6 +27,8 @@ program
       await commitCommand({
         all: opts.all,
         message: opts.message,
+        provider: opts.provider,
+        model: opts.model,
         dryRun: opts.dryRun,
         json: opts.json,
       });
@@ -88,10 +93,8 @@ hook
 
 program
   .command('doctor')
-  .description('Audit environment, API keys, and Git repo status')
-  .action(() => {
-    console.log('ai-commit doctor: Toolchain online. All systems nominal.');
-  });
+  .description('Audit environment, API keys, Ollama status, and Git repo')
+  .action(doctorCommand);
 
 if (process.argv.slice(2).length === 0) {
   commitCommand({}).catch((err) => {

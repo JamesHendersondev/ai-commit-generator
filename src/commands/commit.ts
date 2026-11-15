@@ -17,6 +17,8 @@ export interface CommitCommandOptions {
   message?: string;
   dryRun?: boolean;
   json?: boolean;
+  provider?: 'google' | 'ollama';
+  model?: string;
 }
 
 const VALID_TYPES = [
@@ -61,6 +63,7 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
 
   let userHint = options.message;
   let commitData: CommitOutput | null = null;
+  const modelChain = options.model ? [options.model] : undefined;
 
   while (!commitData) {
     const genSpinner = createSpinner();
@@ -71,6 +74,8 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
           'You are a deterministic Conventional Commit generator. Output valid JSON matching the schema.',
         userPrompt: `Branch: ${branch}\nRecent: ${recentCommits}\nHint: ${userHint ?? 'None'}\n\nDiff:\n${context.diff}`,
         schema: CommitOutputSchema,
+        provider: options.provider,
+        modelChain,
       });
       genSpinner.stop();
       commitData = autofixCommit(response.data);
@@ -153,6 +158,8 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
         systemPrompt: 'You are a deterministic Conventional Commit generator.',
         userPrompt: `Branch: ${branch}\nHint: ${userHint}\n\nDiff:\n${context.diff}`,
         schema: CommitOutputSchema,
+        provider: options.provider,
+        modelChain,
       });
       genSpinner.stop();
       commitData = autofixCommit(response.data);
