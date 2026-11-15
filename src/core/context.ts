@@ -36,20 +36,20 @@ export const LOCK_FILES: readonly string[] = [
   'bun.lockb',
 ];
 
-export function isAssetFile(filePath: string): boolean {
+export const isAssetFile = (filePath: string): boolean => {
   const norm = filePath.replace(/\\/g, '/').toLowerCase();
   const base = norm.split('/').pop() ?? '';
   return OMIT_CONTENT_EXTENSIONS.some((ext) => base.endsWith(ext));
-}
+};
 
-export function isLockFile(filePath: string): boolean {
+export const isLockFile = (filePath: string): boolean => {
   const norm = filePath.replace(/\\/g, '/').toLowerCase();
   const base = norm.split('/').pop() ?? '';
   if (LOCK_FILES.includes(base)) return true;
   return base.endsWith('.lock') || base.includes('lock.yaml');
-}
+};
 
-export function buildAssetOmittedEntry(filePath: string, status: string): string {
+export const buildAssetOmittedEntry = (filePath: string, status: string): string => {
   const ext = filePath.split('.').pop() ?? 'binary';
   return [
     `diff --git a/${filePath} b/${filePath}`,
@@ -57,11 +57,10 @@ export function buildAssetOmittedEntry(filePath: string, status: string): string
     `+++ b/${filePath}`,
     `@@ [ASSET/BINARY: ${filePath} (${status}, .${ext}) - content omitted to preserve context tokens] @@`,
   ].join('\n');
-}
+};
 
-export function analyzeChangeSet(files: string[]): ChangeSetSummary {
+export const analyzeChangeSet = (files: string[]): ChangeSetSummary => {
   const scopes = new Set<string>();
-
   for (const f of files) {
     const parts = f.replace(/\\/g, '/').split('/');
     if (parts[0] === 'src' || parts[0] === 'packages' || parts[0] === 'apps') {
@@ -87,8 +86,6 @@ export function analyzeChangeSet(files: string[]): ChangeSetSummary {
             ? 'build'
             : 'feat';
 
-  const omittedAssets = files.filter((f) => isAssetFile(f));
-
   return {
     filesChanged: files.length,
     scopes: [...scopes].sort(),
@@ -97,34 +94,30 @@ export function analyzeChangeSet(files: string[]): ChangeSetSummary {
     hasDocs,
     hasAssets,
     hasLockfiles,
-    omittedAssets,
+    omittedAssets: files.filter((f) => isAssetFile(f)),
   };
-}
+};
 
-export async function assembleDiffContext(
+export const assembleDiffContext = async (
   git: GitClient,
   options: DiffBudgetOptions = {},
-): Promise<AssembledContext> {
+): Promise<AssembledContext> => {
   const maxChars = options.maxChars ?? 60_000;
   const maxLockLines = options.maxLockfileLines ?? 100;
 
   const stagedFiles = await git.getStagedFiles();
-  const filePaths = stagedFiles.map((f) => f.path);
-  const summary = analyzeChangeSet(filePaths);
+  const summary = analyzeChangeSet(stagedFiles.map((f) => f.path));
 
   const excludePatterns = [
     ...LOCK_FILES,
     '*.lock',
     ...OMIT_CONTENT_EXTENSIONS.map((ext) => `*${ext}`),
   ];
-
   const rawTextDiff = await git.getStagedDiff(excludePatterns);
 
   const lockfileEntries: string[] = [];
   for (const lock of LOCK_FILES) {
-    const isStaged = stagedFiles.some((f) => f.path.endsWith(lock));
-    if (!isStaged) continue;
-
+    if (!stagedFiles.some((f) => f.path.endsWith(lock))) continue;
     const lockDiff = await git.getLockfileDiff(lock, true);
     if (!lockDiff) continue;
 
@@ -143,29 +136,22 @@ export async function assembleDiffContext(
   const assetEntries: string[] = [];
   for (const status of stagedFiles) {
     if (isAssetFile(status.path)) {
-      const descriptor =
-        status.statusCode === 'A'
-          ? 'added'
-          : status.statusCode === 'D'
-            ? 'deleted'
-            : status.statusCode === 'R'
-              ? 'renamed'
-              : 'modified';
-      assetEntries.push(buildAssetOmittedEntry(status.path, descriptor));
+      const code = status.statusCode;
+      const desc =
+        code === 'A' ? 'added' : code === 'D' ? 'deleted' : code === 'R' ? 'renamed' : 'modified';
+      assetEntries.push(buildAssetOmittedEntry(status.path, desc));
     }
   }
 
-  const combinedDiff = [rawTextDiff, lockfileEntries.join('\n\n'), assetEntries.join('\n\n')]
+  const combined = [rawTextDiff, lockfileEntries.join('\n\n'), assetEntries.join('\n\n')]
     .filter(Boolean)
     .join('\n\n');
-
-  const { redactedText } = redactSecrets(combinedDiff);
+  const { redactedText } = redactSecrets(combined);
 
   let finalDiff = redactedText;
   let truncated = false;
-
   if (finalDiff.length > maxChars) {
-    finalDiff = `${finalDiff.slice(0, maxChars)}\n\n... [DIFF TRUNCATED: Content exceeded character budget of ${maxChars.toLocaleString()} characters. Remaining diff omitted for model safety.]`;
+    finalDiff = `${finalDiff.slice(0, maxChars)}\n\n... [DIFF TRUNCATED: Exceeded character budget of ${maxChars.toLocaleString()} chars. Remaining diff omitted.]`;
     truncated = true;
   }
 
@@ -177,4 +163,4 @@ export async function assembleDiffContext(
     omittedFileCount: assetEntries.length,
     rawStagedCount: stagedFiles.length,
   };
-}
+};

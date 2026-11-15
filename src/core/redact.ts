@@ -14,7 +14,7 @@ const SECRET_PATTERNS: readonly SecretPattern[] = [
   },
   {
     name: 'GOOGLE_API_KEY',
-    regex: /\b(AIza[0-9A-Za-z\-_]{35})\b/g,
+    regex: /\b(AIza[0-9A-Za-z_-]{30,40})\b/g,
   },
   {
     name: 'AWS_ACCESS_KEY',
