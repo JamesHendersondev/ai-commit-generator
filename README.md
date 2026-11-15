@@ -1,17 +1,38 @@
 # AI Commit Generator (v4)
 
-A deterministic, privacy-first CLI that generates Conventional Commits, Pull Request summaries, bounded changelogs, and customer-facing release notes using **Google Gemini** or local **Ollama** models.
+A deterministic, privacy-first developer CLI that generates Conventional Commits, Pull Request summaries, range-bounded changelogs, and customer-facing release notes using **local Ollama models** (100% private) or **Google Gemini**.
 
 ---
 
-## Key Features
+## ⚠️ PRIVACY MANIFESTO: OLLAMA VS. GOOGLE AI STUDIO
 
-- **Safe by Default**: Analyzes only already-staged changes (`git diff --cached`). Never stages your files unexpectedly.
-- **Local-First Privacy**: Supports local Ollama models (`llama3`, `qwen2.5-coder`). Diffs and source code never leave your machine when running locally.
-- **Token-Aware Diff Assembly**: Automatically replaces binary assets, media files, and fonts with lightweight metadata stubs, caps lockfiles at 100 lines, and strictly budgets prompts to prevent context overflows.
-- **Secret & Key Shield**: Scans and masks `.env` variables, private keys, and cloud API tokens before network transmission.
-- **Deterministic Linter**: Automatically enforces Conventional Commits (<= 50 character titles, lowercase imperative mood, no terminal punctuation, and hard-wrapped 72-column descriptions).
-- **Non-Recursive Git Hook**: Installs a safe `prepare-commit-msg` hook that updates Git's buffer without triggering recursive commits.
+### Default Recommendation: Use Local Ollama (Air-Gapped Privacy)
+
+By default, this tool prioritizes **local-first inference via Ollama**. Your code, diffs, variable names, and file contents **never leave your physical machine**.
+
+### ⚠️ Cloud Warning: Google Gemini / AI Studio (USE AT YOUR OWN RISK)
+
+If you configure `GOOGLE_API_KEY` or pass `--provider google`, your staged code diffs are transmitted across the internet to Google cloud infrastructure.
+
+> **WARNING:** Sending proprietary business logic, private security patches, or sensitive intellectual property to third-party cloud APIs carries inherent risks of data exposure, external retention, or interception. **You use cloud providers at your own risk.**
+
+| Feature            | Local Ollama (`--provider ollama`)         | Google AI Studio (`--provider google`)    |
+| :----------------- | :----------------------------------------- | :---------------------------------------- |
+| **Privacy**        | **100% Air-Gapped & Private**              | **3rd-Party Cloud Transmission**          |
+| **Code Leak Risk** | **Zero**. No external network transmission | **High Risk for Private Codebases**       |
+| **Cost**           | 100% Free & Unlimited                      | Free tier subject to rate limits          |
+| **Compute**        | Runs on local GPU/VRAM                     | Runs on Google data centers               |
+| **Recommendation** | **PRIMARY DEFAULT** for all private code   | **SECONDARY** for open-source experiments |
+
+---
+
+## Key Capabilities
+
+- **Safe Staging by Default**: Analyzes only already-staged changes (`git diff --cached`). Never runs unexpected background `git add .` operations without your explicit `--all` consent.
+- **Token-Aware Diff Assembly**: Automatically replaces binary assets, images, and fonts with compact metadata stubs, caps lockfiles at 100 lines, and strictly budgets prompts to prevent model context overflows.
+- **Secret & Key Shield**: Built-in regex scanner masks `.env` assignments, private keys, AWS tokens, and GitHub tokens before sending diffs anywhere.
+- **Deterministic Linter**: Automatically validates Conventional Commits (<= 50 character titles, imperative mood, lowercase subject, no terminal period, and hard-wrapped 72-column descriptions).
+- **Non-Recursive Git Hook**: Installs a safe `prepare-commit-msg` hook that populates Git's commit buffer directly without triggering recursive loops.
 
 ---
 
@@ -27,7 +48,7 @@ src/
 │   ├── release-notes.ts     # 'ai-commit release-notes' (customer notes)
 │   ├── hook.ts              # 'ai-commit hook install|uninstall'
 │   └── doctor.ts            # 'ai-commit doctor' (environment health audit)
-├── core/                    # Pure domain logic (100% testable)
+├── core/                    # Pure domain logic (100% testable without mocks)
 │   ├── context.ts           # Token budgeting, lockfile caps & asset stubs
 │   ├── redact.ts            # Secret detection and masking engine
 │   ├── lint.ts              # Conventional Commit validator & 72-col wrapper
@@ -44,19 +65,19 @@ src/
 
 ## Installation & Setup
 
-### 1. Global Installation
+### 1. Build and Link Globally
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/ai-commit-generator.git
+# Clone repository
+git clone https://github.com/JamesHendersondev/ai-commit-generator
 cd ai-commit-generator
 
-# Install dependencies and build
+# Install dependencies and compile
 pnpm install
 pnpm build
 
-# Link globally to system PATH
-pnpm link --global
+# Link globally to system PATH (Note pnpm syntax)
+pnpm -g link
 ```
 
 ### 2. Configuration (`.env`)
@@ -64,76 +85,113 @@ pnpm link --global
 Create a `.env` file in your home directory (`~/.ai-commit.env`) or project root:
 
 ```env
-# Primary Google Gemini API key
-GOOGLE_API_KEY=AIzaSyD-your-key-here
+# ------------------------------------------------------------------------------
+# DEFAULT (RECOMMENDED): 100% Private Local Ollama
+# ------------------------------------------------------------------------------
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=llama3
 
-# Optional: Fallback rotation keys (used automatically if primary hits quota)
-GOOGLE_API_KEY_1=AIzaSyD-fallback-key-1
-GOOGLE_API_KEY_2=AIzaSyD-fallback-key-2
-
-# Optional: Default to Ollama for local privacy
-# AI_PROVIDER=ollama
-# OLLAMA_BASE_URL=http://localhost:11434
-# OLLAMA_MODEL=llama3
+# ------------------------------------------------------------------------------
+# CLOUD ALTERNATIVE: Google Gemini (USE AT YOUR OWN RISK)
+# ------------------------------------------------------------------------------
+# AI_PROVIDER=google
+# GOOGLE_API_KEY=AIzaSyD-your-primary-key
+# GOOGLE_API_KEY_1=AIzaSyD-fallback-key-1
 ```
 
 ---
 
 ## Usage Guide
 
-### Generate Commit Message
+### Commit Message Generation
 
 ```bash
-# Stage your changes
-git add src/auth/login.ts
+# 1. Stage changes safely
+git add src/core/auth.ts
 
-# Generate commit message (interactive preview, edit, accept, cancel)
+# 2. Generate commit (defaults to Ollama if configured, or Google)
 ai-commit
 
-# Provide intent hint to guide the generation
-ai-commit -m "fix token expiration edge case"
+# Force local Ollama execution explicitly
+ai-commit --provider ollama --model qwen2.5-coder
 
-# Stage all tracked files automatically
+# Provide human intent guidance
+ai-commit -m "resolve session token expiration bug"
+
+# Auto-stage all tracked changes
 ai-commit --all
 
-# Run 100% locally via Ollama (zero network traffic)
-ai-commit --provider ollama --model llama3
-
-# Preview generated message without committing
+# Dry run mode (prints message without creating git commit)
 ai-commit --dry-run
 ```
 
-### Generate PR Summary
+### Pull Request Summary
 
 ```bash
-# Generate Pull Request summary comparing current branch against main
+# Compares current branch against main and generates PR description
 ai-commit summary --target main
 ```
 
-### Generate Range-Bounded Changelog
+### Range-Bounded Changelog
 
 ```bash
-# Generates a structured CHANGELOG from the latest git tag to HEAD
+# Generates CHANGELOG from latest tag to HEAD
 ai-commit changelog
 
-# Write directly to CHANGELOG.md across a specific version range
+# Specific version range written directly to CHANGELOG.md
 ai-commit changelog --from v1.0.0 --to HEAD --write
 ```
 
 ### System Health Diagnostic
 
-Audit your environment, Git state, configured API keys, and local Ollama connectivity:
-
 ```bash
+# Audits Git repository, API keys, local Ollama server, and hook status
 ai-commit doctor
 ```
 
-### Git Hook Integration
-
-Enable automatic commit message generation on every `git commit`:
+### Safe Git Hook
 
 ```bash
+# Installs non-recursive prepare-commit-msg hook
 ai-commit hook install
+```
+
+---
+
+## Shell Automation Functions (`aic`)
+
+For daily high-speed terminal usage, use our custom shell wrappers:
+
+### Debian / Ubuntu / Linux Bash (`~/.bashrc`)
+
+Copy the script from `scripts/aic.sh` into your `~/.bashrc`:
+
+```bash
+source path/to/ai-commit-generator/scripts/aic.sh
+
+# Now run anywhere:
+aic                       # Generates commit
+aic -m "hotfix auth"      # Generates with hint
+aic -a                    # Auto-stages and generates
+aic -p ollama             # Forces local Ollama
+aic -c                    # Copies generated message to clipboard
+aic doctor                # Health check
+```
+
+### Windows PowerShell (`$PROFILE`)
+
+Dot-source the script from `scripts/Invoke-AiCommit.ps1` in your PowerShell profile:
+
+```powershell
+. path/to/ai-commit-generator/scripts/Invoke-AiCommit.ps1
+
+# Now run anywhere:
+aic
+aic -Message "hotfix auth"
+aic -All
+aic -Provider ollama -Model llama3
+aic summary -Target main -Clip
 ```
 
 ---
@@ -143,12 +201,12 @@ ai-commit hook install
 ```bash
 pnpm check      # Biome linter and formatter check
 pnpm typecheck  # TypeScript strict compiler verification
-pnpm test       # Vitest unit and Git integration test suite
+pnpm test       # Vitest unit and integration test suite
 pnpm build      # Bundle standalone binary with tsdown
 ```
 
 ---
 
-## License
+## License & Security Disclaimer
 
-MIT
+MIT License. See [LICENSE](LICENSE) for full text and third-party AI liability disclaimers.
