@@ -1,44 +1,23 @@
-# Dependencies
+# Dependencies & Package Engine
 node_modules/
-.pnp
-.pnp.js
+.pnpm-store/
 
-# Build output
+# Build Output
 dist/
-build/
 *.tsbuildinfo
 
-# Environment variables
+# Environment & Secrets (NEVER COMMIT)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Debugging Artifacts (Temporary prompt traces)
+.debug/
+recentActivity/
 
-# Editor directories and files
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-.DS_Store
-
-# Testing
+# Testing & Coverage
 coverage/
-.nyc_output/
 
-# Temporary files
-*.tmp
-*.temp
-.cache/
-
-# OS files
+# OS Artifacts
+.DS_Store
 Thumbs.db
-.local

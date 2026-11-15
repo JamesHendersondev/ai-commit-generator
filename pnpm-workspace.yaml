@@ -1,8 +1,5 @@
 allowBuilds:
-  '@google/genai': true
+  "@biomejs/biome": true
+  "@google/genai": true
+  esbuild: true
   protobufjs: true
-  unrs-resolver: true
-onlyBuiltDependencies:
-  - esbuild
-  - protobufjs
-  - unrs-resolver
