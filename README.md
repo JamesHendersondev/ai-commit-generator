@@ -1,65 +1,85 @@
 # AI Commit Generator (v4)
 
-A deterministic, privacy-first developer CLI that generates Conventional Commits, Pull Request summaries, range-bounded changelogs, and customer-facing release notes using **local Ollama models** (100% private) or **Google Gemini**.
+A deterministic, privacy-first CLI that generates Conventional Commits, Pull Request summaries, range-bounded changelogs, and customer-facing release notes.
+
+Designed to be **100% private and local by default** via **Ollama**, with optional cloud support for **Google Gemini**.
 
 ---
 
-## ⚠️ PRIVACY MANIFESTO: OLLAMA VS. GOOGLE AI STUDIO
+## 🔒 PRIVACY MANIFESTO: LOCAL OLLAMA VS. CLOUD AI
 
-### Default Recommendation: Use Local Ollama (Air-Gapped Privacy)
+### 1. Default Priority: Local Ollama (100% Air-Gapped & Private)
 
-By default, this tool prioritizes **local-first inference via Ollama**. Your code, diffs, variable names, and file contents **never leave your physical machine**.
+By default, `ai-commit` operates **exclusively on your physical machine** through Ollama (`http://localhost:11434`).
 
-### ⚠️ Cloud Warning: Google Gemini / AI Studio (USE AT YOUR OWN RISK)
+- **Your source code never touches the internet.**
+- **Diffs, file names, and internal comments remain in local RAM.**
+- **Zero data retention, zero third-party telemetry, zero leak vectors.**
+- Recommended model for commits: `llama3:8b` or `qwen2.5-coder:7b`.
+- Recommended model for PR summaries: `qwen2.5-coder:14b` or `llama3:8b`.
 
-If you configure `GOOGLE_API_KEY` or pass `--provider google`, your staged code diffs are transmitted across the internet to Google cloud infrastructure.
+### 2. ⚠️ Cloud Warning: Google Gemini / AI Studio (USE AT YOUR OWN RISK)
 
-> **WARNING:** Sending proprietary business logic, private security patches, or sensitive intellectual property to third-party cloud APIs carries inherent risks of data exposure, external retention, or interception. **You use cloud providers at your own risk.**
+You can optionally route requests to Google Gemini via API keys.
 
-| Feature            | Local Ollama (`--provider ollama`)         | Google AI Studio (`--provider google`)    |
-| :----------------- | :----------------------------------------- | :---------------------------------------- |
-| **Privacy**        | **100% Air-Gapped & Private**              | **3rd-Party Cloud Transmission**          |
-| **Code Leak Risk** | **Zero**. No external network transmission | **High Risk for Private Codebases**       |
-| **Cost**           | 100% Free & Unlimited                      | Free tier subject to rate limits          |
-| **Compute**        | Runs on local GPU/VRAM                     | Runs on Google data centers               |
-| **Recommendation** | **PRIMARY DEFAULT** for all private code   | **SECONDARY** for open-source experiments |
+- **SECURITY WARNING:** Using Google AI Studio transmits your source code diffs, module structures, and variable names across the public internet to Google cloud infrastructure.
+- **DATA EXPOSURE RISK:** Proprietary business logic, unannounced features, or internal keys can be logged or retained by external servers.
+- **USE AT YOUR OWN RISK:** For sensitive, commercial, or confidential repositories, **do not use cloud models**. Stay on local Ollama.
 
----
-
-## Key Capabilities
-
-- **Safe Staging by Default**: Analyzes only already-staged changes (`git diff --cached`). Never runs unexpected background `git add .` operations without your explicit `--all` consent.
-- **Token-Aware Diff Assembly**: Automatically replaces binary assets, images, and fonts with compact metadata stubs, caps lockfiles at 100 lines, and strictly budgets prompts to prevent model context overflows.
-- **Secret & Key Shield**: Built-in regex scanner masks `.env` assignments, private keys, AWS tokens, and GitHub tokens before sending diffs anywhere.
-- **Deterministic Linter**: Automatically validates Conventional Commits (<= 50 character titles, imperative mood, lowercase subject, no terminal period, and hard-wrapped 72-column descriptions).
-- **Non-Recursive Git Hook**: Installs a safe `prepare-commit-msg` hook that populates Git's commit buffer directly without triggering recursive loops.
+| Vector             | Local Ollama (`--provider ollama`) | Google AI Studio (`--provider google`)  |
+| :----------------- | :--------------------------------- | :-------------------------------------- |
+| **Privacy**        | **Air-gapped (100% Private)**      | **3rd-Party Cloud Transmission**        |
+| **Code Leak Risk** | **Zero**                           | **High Risk for Private Repositories**  |
+| **Cost**           | 100% Free                          | Free tier subject to Google rate limits |
+| **Hardware**       | Runs on your local GPU/RAM         | Runs on Google data centers             |
+| **Priority**       | **DEFAULT & PRIMARY**              | **OPTIONAL (Explicit Opt-In Only)**     |
 
 ---
 
-## Architecture Overview
+## How to Configure Your AI Provider
 
-```text
-src/
-├── cli.ts                   # Executable CLI entrypoint (Commander)
-├── commands/                # Inbound controllers
-│   ├── commit.ts            # 'ai-commit generate' (interactive review flow)
-│   ├── summary.ts           # 'ai-commit summary' (PR description generator)
-│   ├── changelog.ts         # 'ai-commit changelog' (bounded commit ranges)
-│   ├── release-notes.ts     # 'ai-commit release-notes' (customer notes)
-│   ├── hook.ts              # 'ai-commit hook install|uninstall'
-│   └── doctor.ts            # 'ai-commit doctor' (environment health audit)
-├── core/                    # Pure domain logic (100% testable without mocks)
-│   ├── context.ts           # Token budgeting, lockfile caps & asset stubs
-│   ├── redact.ts            # Secret detection and masking engine
-│   ├── lint.ts              # Conventional Commit validator & 72-col wrapper
-│   ├── rules.ts             # Auto-detects commitlint / lefthook repository rules
-│   └── schemas.ts           # Zod schema definitions for structured AI outputs
-├── infrastructure/          # Adapters
-│   ├── git.ts               # Execa-backed Git subprocess runner
-│   └── ai.ts                # Google Gemini & Ollama local REST provider
-└── ui/                      # Terminal presentation
-    └── prompts.ts           # @clack/prompts interactive UI components
+You do not need to pass complex flags every time you run a command. Configure your choice once in your `.env`:
+
+### Option A: Private Local Ollama (Default & Recommended)
+
+Create a `.env` file in your home directory (`~/.ai-commit.env`) or project root:
+
+```env
+# ------------------------------------------------------------------------------
+# 100% PRIVATE LOCAL INFERENCE (DEFAULT)
+# ------------------------------------------------------------------------------
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434
+
+# Fast model for commit messages
+OLLAMA_COMMIT_MODEL=llama3
+
+# Deep reasoning model for PR summaries and release notes
+OLLAMA_SUMMARY_MODEL=qwen2.5-coder:14b
 ```
+
+### Option B: Google Gemini Cloud (USE AT YOUR OWN RISK)
+
+If you are working on public open-source code and want to use Google cloud servers:
+
+```env
+# ------------------------------------------------------------------------------
+# CLOUD PROVIDER (TRANSMITS CODE TO GOOGLE - USE AT YOUR OWN RISK)
+# ------------------------------------------------------------------------------
+AI_PROVIDER=google
+GOOGLE_API_KEY=AIzaSyD-your-primary-key
+GOOGLE_API_KEY_1=AIzaSyD-fallback-key-1
+```
+
+---
+
+## Key Technical Invariants
+
+- **Safe Staging (Staged-Only by Default)**: Operates strictly on `git diff --cached`. It will never run `git add .` behind your back without your explicit `--all` consent.
+- **Token-Aware Diff Engine**: Media files, fonts, and images are converted into single-line metadata tokens (`@@ [ASSET/BINARY: file.png] @@`). Lockfiles are capped at 100 lines. Diffs are character-budgeted to prevent context overflow.
+- **Secret & Key Shield**: Built-in scanner scrubs `.env` assignments, private keys, AWS tokens, and GitHub tokens before sending diffs anywhere.
+- **Deterministic Linter**: Automatically enforces Conventional Commits (`type(scope): subject` <= 50 chars, imperative mood, lowercase subject, no terminal period, and hard-wrapped 72-column body).
+- **Non-Recursive Git Hook**: Installs a safe `prepare-commit-msg` hook that updates Git's buffer without triggering recursive `git commit` loops.
 
 ---
 
@@ -69,10 +89,10 @@ src/
 
 ```bash
 # Clone repository
-git clone https://github.com/JamesHendersondev/ai-commit-generator
+git clone https://github.com/your-username/ai-commit-generator.git
 cd ai-commit-generator
 
-# Install dependencies and compile
+# Install dependencies and build
 pnpm install
 pnpm build
 
@@ -80,128 +100,121 @@ pnpm build
 pnpm -g link
 ```
 
-### 2. Configuration (`.env`)
+### 2. Verify System Health
 
-Create a `.env` file in your home directory (`~/.ai-commit.env`) or project root:
+Run the built-in diagnostic probe to verify Git status, API keys, and local Ollama connectivity:
 
-```env
-# ------------------------------------------------------------------------------
-# DEFAULT (RECOMMENDED): 100% Private Local Ollama
-# ------------------------------------------------------------------------------
-AI_PROVIDER=ollama
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=llama3
-
-# ------------------------------------------------------------------------------
-# CLOUD ALTERNATIVE: Google Gemini (USE AT YOUR OWN RISK)
-# ------------------------------------------------------------------------------
-# AI_PROVIDER=google
-# GOOGLE_API_KEY=AIzaSyD-your-primary-key
-# GOOGLE_API_KEY_1=AIzaSyD-fallback-key-1
+```bash
+ai-commit doctor
 ```
 
 ---
 
-## Usage Guide
+## CLI Usage Reference
 
-### Commit Message Generation
+### Generate Conventional Commit
 
 ```bash
-# 1. Stage changes safely
+# 1. Stage your changes safely
 git add src/core/auth.ts
 
-# 2. Generate commit (defaults to Ollama if configured, or Google)
+# 2. Generate commit (defaults to Ollama)
 ai-commit
 
-# Force local Ollama execution explicitly
-ai-commit --provider ollama --model qwen2.5-coder
+# Provide intent guidance
+ai-commit -m "resolve session expiration race condition"
 
-# Provide human intent guidance
-ai-commit -m "resolve session token expiration bug"
-
-# Auto-stage all tracked changes
+# Stage all tracked and untracked changes
 ai-commit --all
 
-# Dry run mode (prints message without creating git commit)
+# Explicitly override provider for one run
+ai-commit --provider google
+
+# Dry run (prints proposed commit without executing git commit)
 ai-commit --dry-run
 ```
 
-### Pull Request Summary
+### Generate PR Summary
+
+Compares your current branch against the target branch (using triple-dot `target...HEAD` diffs):
 
 ```bash
-# Compares current branch against main and generates PR description
 ai-commit summary --target main
 ```
 
 ### Range-Bounded Changelog
 
-```bash
-# Generates CHANGELOG from latest tag to HEAD
-ai-commit changelog
+Extracts commits strictly within a Git range (e.g. `v1.0.0..HEAD`), categorizes them deterministically, and writes to `CHANGELOG.md`:
 
-# Specific version range written directly to CHANGELOG.md
+```bash
 ai-commit changelog --from v1.0.0 --to HEAD --write
 ```
 
-### System Health Diagnostic
+### Customer-Facing Release Notes
+
+Generates customer-friendly release notes translating commits into user benefits:
 
 ```bash
-# Audits Git repository, API keys, local Ollama server, and hook status
-ai-commit doctor
+ai-commit release-notes --from v1.0.0 --to HEAD
 ```
 
-### Safe Git Hook
+### Non-Recursive Git Hook
 
 ```bash
-# Installs non-recursive prepare-commit-msg hook
+# Installs prepare-commit-msg hook
 ai-commit hook install
+
+# Uninstalls hook
+ai-commit hook uninstall
 ```
 
 ---
 
-## Shell Automation Functions (`aic`)
+## High-Speed Shell Automation (`aic`)
 
-For daily high-speed terminal usage, use our custom shell wrappers:
+To execute commands instantly from anywhere in your terminal without typing `ai-commit`:
 
 ### Debian / Ubuntu / Linux Bash (`~/.bashrc`)
 
-Copy the script from `scripts/aic.sh` into your `~/.bashrc`:
+Copy `scripts/aic.sh` into your `~/.bashrc`:
 
 ```bash
-source path/to/ai-commit-generator/scripts/aic.sh
+source ~/dev/projects/active/ai-commit-generator/scripts/aic.sh
 
-# Now run anywhere:
+# Usage:
 aic                       # Generates commit
 aic -m "hotfix auth"      # Generates with hint
-aic -a                    # Auto-stages and generates
-aic -p ollama             # Forces local Ollama
+aic -a                    # Auto-stages everything and generates
+aic -p google             # Runs via Google Gemini (Cloud)
 aic -c                    # Copies generated message to clipboard
+aic summary -t main -c    # Generates PR summary and copies to clipboard
 aic doctor                # Health check
 ```
 
 ### Windows PowerShell (`$PROFILE`)
 
-Dot-source the script from `scripts/Invoke-AiCommit.ps1` in your PowerShell profile:
+Dot-source `scripts/Invoke-AiCommit.ps1` in your PowerShell profile:
 
 ```powershell
-. path/to/ai-commit-generator/scripts/Invoke-AiCommit.ps1
+. "$HOME/dev/projects/active/ai-commit-generator/scripts/Invoke-AiCommit.ps1"
 
-# Now run anywhere:
+# Usage:
 aic
 aic -Message "hotfix auth"
 aic -All
-aic -Provider ollama -Model llama3
+aic -Provider google
 aic summary -Target main -Clip
+aic doctor
 ```
 
 ---
 
-## Verification & Quality Gates
+## Quality Assurance & Verification
 
 ```bash
-pnpm check      # Biome linter and formatter check
-pnpm typecheck  # TypeScript strict compiler verification
-pnpm test       # Vitest unit and integration test suite
+pnpm check      # Biome 2.x linter and formatter check
+pnpm typecheck  # Strict TypeScript compiler verification
+pnpm test       # Vitest unit and Git integration test suite
 pnpm build      # Bundle standalone binary with tsdown
 ```
 
@@ -209,4 +222,4 @@ pnpm build      # Bundle standalone binary with tsdown
 
 ## License & Security Disclaimer
 
-MIT License. See [LICENSE](LICENSE) for full text and third-party AI liability disclaimers.
+MIT License. See [LICENSE](LICENSE) for third-party AI liability and data privacy disclaimers.

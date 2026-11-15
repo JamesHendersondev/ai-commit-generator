@@ -5,6 +5,9 @@ import { doctorCommand } from './commands/doctor.js';
 import { installHookCommand, uninstallHookCommand } from './commands/hook.js';
 import { releaseNotesCommand } from './commands/release-notes.js';
 import { summaryCommand } from './commands/summary.js';
+import { loadEnvironment } from './infrastructure/env.js';
+
+loadEnvironment();
 
 const program = new Command();
 
@@ -60,7 +63,11 @@ program
   .option('-w, --write', 'Write to CHANGELOG.md directly', false)
   .action(async (opts) => {
     try {
-      await changelogCommand({ from: opts.from, to: opts.to, write: opts.write });
+      await changelogCommand({
+        from: opts.from,
+        to: opts.to,
+        write: opts.write,
+      });
     } catch (err: unknown) {
       console.error('Error generating changelog:', err instanceof Error ? err.message : err);
       process.exit(1);
