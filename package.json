@@ -4,7 +4,7 @@
   "description": "Deterministic, token-efficient AI Conventional Commit and PR generator",
   "type": "module",
   "bin": {
-    "ai-commit": "./dist/cli.js"
+    "ai-commit": "./dist/cli.mjs"
   },
   "files": [
     "dist",
