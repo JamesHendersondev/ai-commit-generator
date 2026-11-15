@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main, rebuild/v4]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22.x, 24.x]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Biome Linter & Formatter Check
+        run: pnpm check
+
+      - name: TypeScript Typecheck
+        run: pnpm typecheck
+
+      - name: Vitest Unit & Integration Tests
+        run: pnpm test
+
+      - name: Production Build
+        run: pnpm build
