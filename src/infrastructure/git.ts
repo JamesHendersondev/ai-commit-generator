@@ -1,16 +1,17 @@
 import { execa } from 'execa';
-import type { CommitHistoryItem, GitFileStatus, GitFileStatusCode } from '../core/types';
+import type { CommitHistoryItem, GitFileStatus, GitFileStatusCode } from '../core/types.js';
 
 export class GitClient {
   constructor(private readonly cwd: string = process.cwd()) {}
 
   private async run(args: string[], input?: string): Promise<string> {
     try {
-      const { stdout } = await execa('git', args, {
+      const options = {
         cwd: this.cwd,
-        input,
-        maxBuffer: 1024 * 1024 * 64, // 64 MB buffer limit
-      });
+        maxBuffer: 1024 * 1024 * 64,
+        ...(input !== undefined ? { input } : {}),
+      };
+      const { stdout } = await execa('git', args, options);
       return stdout.trim();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
@@ -75,14 +76,14 @@ export class GitClient {
   }
 
   async getStagedDiff(excludes: string[] = []): Promise<string> {
-    const pathspecExcludes = excludes.map((ext) => `:!${ext}`);
-    const args = ['diff', '--cached', '--no-color', '--unified=3', '--', '.', ...pathspecExcludes];
+    const excludeArgs = excludes.map((ext) => `:!${ext}`);
+    const args = ['diff', '--cached', '--no-color', '--unified=3', '--', '.', ...excludeArgs];
     return this.run(args);
   }
 
   async getWorkingDiff(excludes: string[] = []): Promise<string> {
-    const pathspecExcludes = excludes.map((ext) => `:!${ext}`);
-    const args = ['diff', '--no-color', '--unified=3', '--', '.', ...pathspecExcludes];
+    const excludeArgs = excludes.map((ext) => `:!${ext}`);
+    const args = ['diff', '--no-color', '--unified=3', '--', '.', ...excludeArgs];
     return this.run(args);
   }
 
@@ -100,7 +101,7 @@ export class GitClient {
   }
 
   async diffAgainst(target: string, excludes: string[] = []): Promise<string> {
-    const pathspecExcludes = excludes.map((ext) => `:!${ext}`);
+    const excludeArgs = excludes.map((ext) => `:!${ext}`);
     return this.run([
       'diff',
       `${target}...HEAD`,
@@ -108,7 +109,7 @@ export class GitClient {
       '--unified=3',
       '--',
       '.',
-      ...pathspecExcludes,
+      ...excludeArgs,
     ]);
   }
 
@@ -135,5 +136,37 @@ export class GitClient {
     } catch {
       return null;
     }
+  }
+
+  async getHistory(range?: string): Promise<CommitHistoryItem[]> {
+    const args = range
+      ? ['log', range, '--pretty=format:%H%x1f%s%x1f%b%x1e']
+      : ['log', '--pretty=format:%H%x1f%s%x1f%b%x1e'];
+    const raw = await this.run(args);
+    if (!raw) return [];
+    return raw
+      .split('\x1e')
+      .filter(Boolean)
+      .map((entry) => {
+        const [hash, subject, body] = entry.split('\x1f');
+        return {
+          hash: (hash ?? '').trim(),
+          subject: (subject ?? '').trim(),
+          body: (body ?? '').trim(),
+        };
+      });
+  }
+
+  async stageAll(): Promise<void> {
+    await this.run(['add', '-A']);
+  }
+
+  async stageFiles(filePaths: string[]): Promise<void> {
+    if (filePaths.length === 0) return;
+    await this.run(['add', '--', ...filePaths]);
+  }
+
+  async commit(message: string): Promise<void> {
+    await this.run(['commit', '-F', '-'], message);
   }
 }
