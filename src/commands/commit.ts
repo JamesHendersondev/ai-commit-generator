@@ -74,8 +74,8 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
           'You are a deterministic Conventional Commit generator. Output valid JSON matching the schema.',
         userPrompt: `Branch: ${branch}\nRecent: ${recentCommits}\nHint: ${userHint ?? 'None'}\n\nDiff:\n${context.diff}`,
         schema: CommitOutputSchema,
-        provider: options.provider,
-        modelChain,
+        ...(options.provider ? { provider: options.provider } : {}),
+        ...(modelChain ? { modelChain } : {}),
       });
       genSpinner.stop();
       commitData = autofixCommit(response.data);
@@ -158,8 +158,8 @@ export const commitCommand = async (options: CommitCommandOptions): Promise<void
         systemPrompt: 'You are a deterministic Conventional Commit generator.',
         userPrompt: `Branch: ${branch}\nHint: ${userHint}\n\nDiff:\n${context.diff}`,
         schema: CommitOutputSchema,
-        provider: options.provider,
-        modelChain,
+        ...(options.provider ? { provider: options.provider } : {}),
+        ...(modelChain ? { modelChain } : {}),
       });
       genSpinner.stop();
       commitData = autofixCommit(response.data);
