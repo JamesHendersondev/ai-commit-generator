@@ -1,7 +1,7 @@
 import pc from 'picocolors';
 import { assembleBranchDiffContext } from '../core/context.js';
 import { SummaryOutputSchema } from '../core/schemas.js';
-import { SUMMARY_MODEL_CHAIN, generateStructured } from '../infrastructure/ai.js';
+import { generateStructured, SUMMARY_MODEL_CHAIN } from '../infrastructure/ai.js';
 import { GitClient } from '../infrastructure/git.js';
 import { createSpinner, printGenerationStats } from '../ui/prompts.js';
 
