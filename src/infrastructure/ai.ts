@@ -14,6 +14,8 @@ export interface GenerateStructuredOptions<T extends z.ZodType> {
   userPrompt: string;
   schema: T;
   modelChain?: readonly string[];
+  provider?: 'google' | 'ollama';
+  ollamaBaseUrl?: string;
   onProgress?: (update: ModelAttemptUpdate) => void;
 }
 
@@ -52,6 +54,20 @@ export const DEFAULT_MODEL_CHAIN: readonly string[] = [
   'gemini-flash-lite-latest',
 ];
 
+export const checkOllamaStatus = async (
+  baseUrl = 'http://localhost:11434',
+): Promise<{ online: boolean; models: string[] }> => {
+  try {
+    const res = await fetch(`${baseUrl}/api/tags`, { method: 'GET' });
+    if (!res.ok) return { online: false, models: [] };
+    const data = (await res.json()) as { models?: Array<{ name: string }> };
+    const models = data.models?.map((m) => m.name) ?? [];
+    return { online: true, models };
+  } catch {
+    return { online: false, models: [] };
+  }
+};
+
 export const tryParseAndValidateJson = <T extends z.ZodType>(
   text: string,
   schema: T,
@@ -85,12 +101,84 @@ export const tryParseAndValidateJson = <T extends z.ZodType>(
   return null;
 };
 
+export const generateOllamaStructured = async <T extends z.ZodType>(
+  options: GenerateStructuredOptions<T>,
+): Promise<StructuredResult<T>> => {
+  const baseUrl = options.ollamaBaseUrl ?? process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434';
+  const modelName = options.modelChain?.[0] ?? process.env.OLLAMA_MODEL ?? 'llama3';
+  const contextLength = (options.systemPrompt || '').length + (options.userPrompt || '').length;
+
+  options.onProgress?.({
+    model: modelName,
+    keyIndex: 0,
+    totalKeys: 1,
+    status: 'trying',
+  });
+
+  try {
+    const res = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: modelName,
+        messages: [
+          { role: 'system', content: options.systemPrompt },
+          { role: 'user', content: options.userPrompt },
+        ],
+        stream: false,
+        format: 'json',
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Ollama request failed with status HTTP ${res.status}: ${res.statusText}`);
+    }
+
+    const json = (await res.json()) as { message?: { content?: string } };
+    const rawText = json.message?.content ?? '';
+
+    const validatedData = tryParseAndValidateJson(rawText, options.schema);
+    if (!validatedData) {
+      throw new Error(`Ollama model '${modelName}' returned non-conforming JSON.`);
+    }
+
+    return {
+      data: validatedData,
+      raw: rawText,
+      model: `ollama:${modelName}`,
+      keyIndex: 0,
+      totalKeys: 1,
+      contextLength,
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    options.onProgress?.({
+      model: modelName,
+      keyIndex: 0,
+      totalKeys: 1,
+      status: 'failed',
+      error: message,
+    });
+    throw new Error(
+      `Ollama generation failed: ${message}. Make sure Ollama is running at ${baseUrl}.`,
+    );
+  }
+};
+
 export const generateStructured = async <T extends z.ZodType>(
   options: GenerateStructuredOptions<T>,
 ): Promise<StructuredResult<T>> => {
+  const provider = options.provider ?? (process.env.AI_PROVIDER === 'ollama' ? 'ollama' : 'google');
+
+  if (provider === 'ollama') {
+    return generateOllamaStructured(options);
+  }
+
   const keys = getGoogleApiKeys();
   if (keys.length === 0) {
-    throw new Error('No GOOGLE_API_KEY configured in environment (.env).');
+    throw new Error(
+      'No GOOGLE_API_KEY configured in environment (.env). Pass --provider ollama to use local inference.',
+    );
   }
 
   const contextLength = (options.systemPrompt || '').length + (options.userPrompt || '').length;
