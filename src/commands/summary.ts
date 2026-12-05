@@ -10,6 +10,7 @@ export interface SummaryCommandOptions {
   json?: boolean;
   provider?: 'google' | 'ollama';
   model?: string;
+  prompt?: boolean; // <--- ADD THIS
 }
 
 export const summaryCommand = async (options: SummaryCommandOptions): Promise<void> => {
@@ -30,11 +31,42 @@ export const summaryCommand = async (options: SummaryCommandOptions): Promise<vo
     return;
   }
 
-  const systemPrompt =
-    'You are an Expert Staff Software Engineer writing concise, evidence-based Pull Request summaries. Output valid JSON matching the schema.';
-  const userPrompt = `Source Branch: ${branch}\nTarget Branch: ${target}\nCommits:\n${commits}\n\nDiff:\n${diff}`;
-  const totalChars = systemPrompt.length + userPrompt.length;
+  // Self-contained schema example so web AI models know exact JSON format:
+  const schemaExample = JSON.stringify(
+    {
+      title: 'string (max 80 chars)',
+      overview: 'string',
+      keyChanges: ['string'],
+      testing: 'string (optional)',
+      reviewerNotes: 'string (optional)',
+      type: 'feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert',
+      breaking: false,
+      scopes: ['string'],
+      ticketRefs: ['string'],
+    },
+    null,
+    2,
+  );
 
+  const systemPrompt = [
+    'You are an Expert Staff Software Engineer writing concise, evidence-based Pull Request summaries.',
+    'Output valid JSON matching this schema:',
+    schemaExample,
+  ].join('\n');
+
+  const userPrompt = `Source Branch: ${branch}\nTarget Branch: ${target}\nCommits:\n${commits}\n\nDiff:\n${diff}`;
+
+  // If prompt flag is active, print and exit without making an API call:
+  if (options.prompt) {
+    console.log('=== SYSTEM PROMPT ===');
+    console.log(systemPrompt);
+    console.log('\n==================================================\n');
+    console.log('=== USER PROMPT ===');
+    console.log(userPrompt);
+    return;
+  }
+
+  const totalChars = systemPrompt.length + userPrompt.length;
   const spinner = createSpinner();
   spinner.start(
     `Summarizing ${branch} -> ${target} (context: ${totalChars.toLocaleString()} chars${truncated ? ', truncated' : ''})...`,
@@ -62,7 +94,6 @@ export const summaryCommand = async (options: SummaryCommandOptions): Promise<vo
   });
 
   spinner.stop();
-
   printGenerationStats(response);
 
   if (options.json) {

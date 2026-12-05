@@ -48,6 +48,7 @@ program
   .option('-p, --provider <provider>', 'AI provider (google | ollama)')
   .option('--model <model>', 'Explicit model override')
   .option('--json', 'Output JSON format only', false)
+  .option('--prompt', 'Output full system and user prompt for manual use without calling AI', false) // <--- ADD THIS
   .action(async (opts) => {
     try {
       await summaryCommand({
@@ -55,6 +56,7 @@ program
         provider: opts.provider,
         model: opts.model,
         json: opts.json,
+        prompt: opts.prompt, // <--- PASS THIS
       });
     } catch (err: unknown) {
       console.error('Error generating summary:', err instanceof Error ? err.message : err);
